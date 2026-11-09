@@ -38,48 +38,49 @@
   const $ = (id) => document.getElementById(id);
   const valueOf = (r, round) => (r + 1) * 100 * (round === 2 ? 2 : 1);
 
-  // The sample board: what the game plays before migration-quiz-boards.sql has
-  // been run, or while a teacher has no boards of their own (Duplicate it to
-  // make an editable copy).
+  // The sample game: what the game plays before migration-quiz-boards.sql has
+  // been run, or while a teacher has no boards of their own, so it is playable
+  // before they build anything. It is never written over: "Load sample game"
+  // (and Edit / Duplicate on it) saves a new board with its clues.
   const SAMPLE = {
-    id: 'sample', name: 'Sample board', sample: true,
+    id: 'sample', name: 'Sample Game — General Knowledge', sample: true,
     categories: [
-      ['Parts of speech', [
-        ['The part of speech for a person, place, thing or idea.', 'Noun'],
-        ['In "She ran quickly," the word "quickly."', 'Adverb'],
-        ['Words like "and," "but" and "or."', 'Conjunctions'],
-        ['In "under the bridge," the word "under."', 'Preposition'],
-        ['"Wow!" and "Ouch!" are this part of speech.', 'Interjection']]],
-      ['Literary terms', [
-        ['The time and place of a story.', 'Setting'],
-        ['The main character of a story.', 'Protagonist'],
-        ['A comparison using "like" or "as."', 'Simile'],
-        ['Hints about what will happen later in a story.', 'Foreshadowing', true],
-        ['When the audience knows something a character doesn\'t.', 'Dramatic irony']]],
-      ['Punctuation', [
-        ['The mark that ends a question.', 'Question mark'],
-        ['The mark in "don\'t" and "Maria\'s."', 'Apostrophe'],
-        ['The mark that introduces a list after a complete sentence.', 'Colon'],
-        ['The mark that joins two related sentences without a conjunction.', 'Semicolon'],
-        ['Two complete sentences joined only by a comma.', 'A comma splice']]],
-      ['Spelling', [
-        ['Which is right: "recieve" or "receive"?', 'Receive'],
-        ['"Their," "there" or "they\'re": ___ going to the game.', 'They\'re'],
-        ['Which is right: "definately" or "definitely"?', 'Definitely'],
-        ['Which is right: "seperate" or "separate"?', 'Separate'],
-        ['Which is right: "accommodate" or "accomodate"?', 'Accommodate']]],
-      ['Famous authors', [
-        ['He wrote Romeo and Juliet.', 'William Shakespeare'],
-        ['She wrote Pride and Prejudice.', 'Jane Austen'],
-        ['She wrote To Kill a Mockingbird.', 'Harper Lee'],
-        ['He wrote The Great Gatsby.', 'F. Scott Fitzgerald'],
-        ['He wrote Of Mice and Men.', 'John Steinbeck']]],
-      ['Vocabulary', [
-        ['A word that means the opposite of another word.', 'Antonym'],
-        ['A word that means the same as another word.', 'Synonym'],
-        ['To make something seem bigger or better than it is.', 'Exaggerate'],
-        ['Happening at the same time.', 'Simultaneous'],
-        ['Kind, generous and forgiving; it starts with "b."', 'Benevolent']]],
+      ['Word Nerd', [
+        ['A word that means the same thing as another word.', 'Synonym'],
+        ['The punctuation mark that shows possession or a contraction.', 'Apostrophe'],
+        ['"The wind whispered through the trees" gives human traits to the wind. This is the term.', 'Personification'],
+        ['A comparison that uses "like" or "as."', 'Simile'],
+        ['The word "benevolent" contains this Latin root meaning "good" or "well."', 'Bene']]],
+      ['Famous Firsts', [
+        ['The first President of the United States.', 'George Washington'],
+        ['The first person to walk on the moon.', 'Neil Armstrong'],
+        ['The first woman to win a Nobel Prize, and the only person to win in two different sciences.', 'Marie Curie'],
+        ['The first state admitted to the United States.', 'Delaware'],
+        ['The first modern Olympic Games, in 1896, were held in this city.', 'Athens']]],
+      ['Around the World', [
+        ['The largest ocean on Earth.', 'The Pacific Ocean'],
+        ['The only continent with no countries and no permanent residents.', 'Antarctica'],
+        ['The tallest mountain on Earth.', 'Mount Everest'],
+        ['Most of the Amazon rainforest sits inside this country.', 'Brazil'],
+        ['The capital of Australia — and it is not Sydney.', 'Canberra']]],
+      ['Movies and Music', [
+        ['The number of strings on a standard guitar.', 'Six'],
+        ['This animated film follows a young lion named Simba.', 'The Lion King'],
+        ['The four members of this band were John, Paul, George, and Ringo.', 'The Beatles'],
+        ['The nickname for the Academy Award statue.', 'Oscar'],
+        ['This 1977 film introduced Luke Skywalker and Darth Vader.', 'Star Wars']]],
+      ['Science-ish', [
+        ['The closest planet to the sun.', 'Mercury'],
+        ['H2O is the chemical formula for this.', 'Water'],
+        ['The force that keeps us on the ground.', 'Gravity'],
+        ['The process plants use to make their own food.', 'Photosynthesis'],
+        ['The number of bones in an adult human body.', '206']]],
+      ['Grab Bag', [
+        ['The number of days in a leap year.', '366'],
+        ['The color you get mixing blue and yellow.', 'Green'],
+        ['The number of players each team has on a volleyball court.', 'Six'],
+        ['The only mammal that can truly fly.', 'A bat'],
+        ['Spelled out in English, this is the only number whose letters are in alphabetical order.', 'Forty']]],
     ].map(([name, clues]) => ({ name, clues: clues.map(([q, a, d]) => ({ q, a, double: !!d })) })),
   };
 
@@ -994,7 +995,7 @@
     if (!bankReady) return null;
     await flushSave();
     try {
-      const taken = new Set(boards.map((b) => b.name.toLowerCase()));
+      const taken = new Set(boards.filter((b) => !b.sample).map((b) => b.name.toLowerCase()));
       let nm = name, k = 2;
       while (taken.has(nm.toLowerCase())) nm = `${name} ${k++}`;
       const row = await createQuizBoard({ name: nm.slice(0, 80), categories: trimCats(categories), sortOrder: boards.filter((b) => !b.sample).length });
@@ -1013,8 +1014,15 @@
     if (!b) return;
     await flushSave();
     const src = boards.find((x) => x.id === editId) || b;
-    const row = await newBoard(src.sample ? 'My board' : `${src.name} (copy)`.slice(0, 80), src.categories);
+    const row = await newBoard(src.sample ? src.name : `${src.name} (copy)`.slice(0, 80), src.categories);
     if (row) { paintSave(src.sample ? 'Copied the sample. Change anything.' : 'Duplicated. This is the copy.', 'ok'); $('qb-f-name').focus(); $('qb-f-name').select(); }
+  }
+  // a new, editable board with the sample game's clues; never touches a board
+  // the teacher already has (newBoard() numbers the name if it's taken)
+  async function loadSample() {
+    const row = await newBoard(SAMPLE.name, SAMPLE.categories);
+    if (row) act(() => { st.boardId = row.id; st.open = null; });
+    return row;
   }
   async function deleteBoard() {
     const b = boards.find((x) => x.id === editId);
@@ -1235,8 +1243,9 @@
       use.textContent = on ? '✓ Playing now' : 'Use this board';
       use.disabled = on || !n;
       acts.appendChild(use);
-      if (!b.sample && bankReady) {
+      if (bankReady) {
         const e = document.createElement('button'); e.type = 'button'; e.dataset.edit = b.id; e.textContent = n ? 'Edit' : 'Add clues';
+        if (b.sample) e.title = 'Saves a copy of the sample game you can change';
         acts.appendChild(e);
       }
       card.appendChild(acts);
@@ -1244,7 +1253,7 @@
     });
     if (bankReady) {
       const add = document.createElement('div'); add.className = 'gh-card gh-new';
-      add.innerHTML = '<b class="gh-card-name">Make a new board</b><div class="gh-card-acts"><button type="button" class="gh-big" data-new>+ Make a new board</button><button type="button" class="gh-link" data-goto="ai">Or get a board with AI</button></div>';
+      add.innerHTML = '<b class="gh-card-name">Make a new board</b><div class="gh-card-acts"><button type="button" class="gh-big" data-new>+ Make a new board</button><button type="button" class="gh-big" data-sample>Load sample game</button><button type="button" class="gh-link" data-goto="ai">Or get a board with AI</button></div>';
       cards.push(add);
     }
     $('qb-gh-cards').replaceChildren(...cards);
@@ -1297,10 +1306,29 @@
       if (b && b.id !== st.boardId) { act(() => { st.boardId = b.id; st.open = null; }); paintSetup(); setupFlash(`Now playing "${b.name}".`); }
       return;
     }
+    const smp = e.target.closest('[data-sample]');
+    if (smp) {
+      smp.disabled = true;
+      loadSample().then((row) => {
+        paintSetup();
+        if (row) setupFlash(`Loaded "${row.name}". It's playing now, and it's yours to change.`);
+      });
+      return;
+    }
     const ed = e.target.closest('[data-edit]');
     if (ed) {
       const b = boards.find((x) => x.id === ed.dataset.edit);
       if (!b) return;
+      if (b.sample) {
+        ed.disabled = true;
+        loadSample().then((row) => {
+          paintSetup();
+          if (!row) return;
+          setMode('grid');
+          editor.showModal();
+        });
+        return;
+      }
       loadDraft(b);
       editor.showModal();
       if (emode === 'paste' && editable() && !$('qb-paste-text').value.trim()) $('qb-paste-text').focus();

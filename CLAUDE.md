@@ -3870,10 +3870,22 @@ All styling lives in `style.css`; pages carry almost no inline styling.
       clue showing its value and the start of its text, DOUBLE on a double)
       and the selected clue's form (clue, answer, the double box). Enter in
       the answer moves to the next clue down.
-  - **No boards yet**: before the migration the game plays `SAMPLE`
-    (an English review board) and the editor is read-only with a note;
-    after it, a teacher with no boards still plays the sample (read-only
-    in the editor) and **Duplicate board** makes an editable copy.
+  - **The sample game** (`SAMPLE` in quiz.js, "Sample Game — General
+    Knowledge": Word Nerd, Famous Firsts, Around the World, Movies and
+    Music, Science-ish, Grab Bag). Before the migration the game plays it
+    and the editor is read-only with a note. After it, a teacher with no
+    boards still plays it straight away (nothing is saved for them). It is
+    built in and never written over; three things save **a new board**
+    with its clues and play it (`loadSample()` → `newBoard()`, which
+    numbers the name if it's taken, "… 2"):
+    - **Load sample game** in Game setup → Boards (the Make a new board
+      card);
+    - **Edit** on the sample's card, which then opens the copy in Clue by
+      clue;
+    - **Duplicate board** in the editor.
+
+    The host view shows every answer, as for any board. There is no Final
+    round in the game, so the sample has none.
   - **Host mode (two screens)**: the same as Family Feud's: the
     projector window's "here" every 2s puts `.hosting` on `.quiz-page`
     (the stage hides, `#qb-host` shows), the board comes back 7s after it
