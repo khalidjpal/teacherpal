@@ -82,6 +82,8 @@
   let winnerId = null;
   let winnerIds = [];                 // a sled race's places in order (winnerId = the first)
   let spin = null;                    // { from, to, startedAt, duration, winnerId }
+  // Esc = back to the hub (nav.js), but never mid-pick or while the winner is up large
+  if (!isPopout) window.tpLeave = () => (spin || document.querySelector('.bt-spot') ? false : null);
   // Rotation is a RUNNING TOTAL that only ever increases - it is never
   // wrapped back into 0-360. Wrapping it was what made a second spin able to
   // target an angle the wheel was already sitting on.

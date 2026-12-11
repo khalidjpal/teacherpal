@@ -63,6 +63,7 @@
     const $ = (id) => document.getElementById(id);
     let rows = [];                                   // [{ key, target, name, periods: [{ id, label, name }], isCourse, order }]
     let courses = [], allPeriods = [], overrides = [];
+    let coursesWhy = null;                           // the error behind coursesReady = false
     let coursesReady = true;                         // false until migration-courses.sql has run
     let view = (() => { try { return localStorage.getItem('teacherpal.lessons.view') || 'week'; } catch { return 'week'; } })();
     let cursor = todayKey();                         // the date the view is showing
@@ -116,10 +117,13 @@
     }
     async function loadRows() {
       try { courses = await getCourses(); coursesReady = true; }
-      catch (err) { courses = []; coursesReady = false; }
+      catch (err) { courses = []; coursesReady = false; coursesWhy = err; }
       allPeriods = await getPeriods().catch(() => allPeriods);
       buildRows();
-      if (!coursesReady) setStatus('Lesson plans are per period until you run migration-courses.sql in the Supabase SQL editor.', 'info');
+      if (!coursesReady) {
+        if (isMissingTableError(coursesWhy)) setStatus('Lesson plans are per period until you run migration-courses.sql in the Supabase SQL editor.', 'info');
+        else setStatus(`Couldn't load your courses, so plans are shown per period. ${dbProblem(coursesWhy)}`, 'error');
+      }
     }
 
     // ---------- dates ----------
@@ -275,7 +279,7 @@
       const ds = range(), seq = ++loadSeq;
       render();                                       // dates first, contents when they land
       const [found, files] = await Promise.all([
-        getLessonPlansRange(ds[0], ds[ds.length - 1]).catch((err) => { setStatus(`Lesson plans unavailable — run migration-lessons-bathroom.sql in the Supabase SQL editor. (${err.message})`, 'error'); return []; }),
+        getLessonPlansRange(ds[0], ds[ds.length - 1]).catch((err) => { setStatus(`Lesson plans unavailable. ${dbProblem(err, 'migration-lessons-bathroom.sql')}`, 'error'); return []; }),
         getLessonAttachmentsRange(ds[0], ds[ds.length - 1]).catch(() => []),
       ]);
       if (seq !== loadSeq) return;

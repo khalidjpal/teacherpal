@@ -129,6 +129,18 @@
 --     created_at  timestamptz
 --     updated_at  timestamptz
 --
+--   board_games                 (BoardPal: each teacher's saved game boards)
+--     id               uuid        primary key
+--     owner_id         uuid        -> auth.users.id (cascade delete)
+--     name             text        1–80 chars
+--     length           integer     20 | 30 | 40 spaces
+--     spaces           jsonb       one per space: [{ t: normal|question|bonus|setback|skip|swap, n?: 1-3 }]
+--     teams            jsonb       2–6 × { name, color }
+--     question_source  jsonb       null | { kind: 'sample' } | { kind: 'quiz'|'feud', id }
+--     sort_order       integer     order in the board list
+--     created_at       timestamptz
+--     updated_at       timestamptz
+--
 --   scoreboards                 (the Leaderboard: a standalone scorekeeper)
 --     id          uuid        primary key
 --     owner_id    uuid        -> auth.users.id (cascade delete)
@@ -141,6 +153,15 @@
 --     period_id   uuid        -> periods.id (set null): the class it was set up from
 --     created_at  timestamptz
 --     updated_at  timestamptz
+--
+--   productions / scenes / roles / castings   (StagePal: a class performance of a play;
+--                                see migration-stagepal.sql for every column)
+--     productions  id, name, play_key, period_ids (jsonb array of period ids, null = all), sort_order, created_at, updated_at
+--     scenes       id, production_id, act, scene, location, backdrop,
+--                  performed jsonb { periodId: iso }, sort_order, created_at
+--     roles        id, production_id, scene_id, name, cut, sort_order
+--     castings     id, production_id, role_id, period_id, student_id, created_at
+--                  UNIQUE (role_id, period_id, student_id); two rows = co-cast
 --
 --   attendance                  (one row per period AND date; present students
 --                                are not stored)
@@ -477,6 +498,22 @@ create table if not exists public.quiz_boards (
 );
 create index if not exists quiz_boards_owner_idx on public.quiz_boards (owner_id, sort_order);
 
+create table if not exists public.board_games (
+  id               uuid primary key default gen_random_uuid(),
+  owner_id         uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name             text not null check (length(btrim(name)) between 1 and 80),
+  length           integer not null default 30 check (length in (20, 30, 40)),
+  spaces           jsonb not null default '[]'::jsonb
+                     check (jsonb_typeof(spaces) = 'array' and jsonb_array_length(spaces) <= 40),
+  teams            jsonb not null default '[]'::jsonb
+                     check (jsonb_typeof(teams) = 'array' and jsonb_array_length(teams) <= 6),
+  question_source  jsonb check (question_source is null or jsonb_typeof(question_source) = 'object'),
+  sort_order       integer not null default 0,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+create index if not exists board_games_owner_idx on public.board_games (owner_id, sort_order);
+
 create table if not exists public.scoreboards (
   id          uuid primary key default gen_random_uuid(),
   owner_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -494,6 +531,300 @@ create table if not exists public.scoreboards (
   updated_at  timestamptz not null default now()
 );
 create index if not exists scoreboards_owner_idx on public.scoreboards (owner_id, updated_at desc);
+
+-- StagePal (also in migration-stagepal.sql)
+create table if not exists public.productions (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null check (length(btrim(name)) between 1 and 80),
+  play_key    text not null default 'custom' check (play_key ~ '^[a-z0-9-]{1,40}
+create table if not exists public.schedule_overrides (
+  id           uuid primary key default gen_random_uuid(),
+  owner_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  date         date not null,
+  schedule     text not null check (schedule in (
+                 'early_release', 'regular', 'minimum', 'double_second',
+                 'homecoming', 'finals', 'no_school')),
+  finals_pair  text check (finals_pair in ('1-2', '3-4', '5-6')),
+  note         text,
+  created_at   timestamptz not null default now(),
+  check ((schedule = 'finals') = (finals_pair is not null))
+);
+create unique index if not exists schedule_overrides_date_owner_uidx on public.schedule_overrides (date, owner_id);
+create index if not exists schedule_overrides_owner_idx on public.schedule_overrides (owner_id);
+
+-- ---------------------------------------------------------------------------
+-- Row Level Security. Every table locks down to authenticated users, filtered
+-- by owner_id = auth.uid(). No anon access anywhere in this file — the
+-- if any future student-facing pages need tables, they'd live outside this
+-- schema and get their own narrow anon policies (never grant anon access
+-- to any of the teacher-owned tables above).
+-- ---------------------------------------------------------------------------
+
+alter table public.periods            enable row level security;
+alter table public.courses            enable row level security;
+alter table public.students           enable row level security;
+alter table public.room_layouts       enable row level security;
+alter table public.seat_assignments   enable row level security;
+alter table public.seating_arrangements enable row level security;
+alter table public.seating_rules      enable row level security;
+alter table public.attendance         enable row level security;
+alter table public.lesson_plans       enable row level security;
+alter table public.lesson_attachments enable row level security;
+alter table public.bathroom_log       enable row level security;
+alter table public.schedule_overrides enable row level security;
+alter table public.pick_lists         enable row level security;
+alter table public.pick_list_picks    enable row level security;
+alter table public.survey_questions   enable row level security;
+alter table public.survey_sets        enable row level security;
+alter table public.quiz_boards        enable row level security;
+alter table public.scoreboards        enable row level security;
+alter table public.board_games        enable row level security;
+alter table public.productions        enable row level security;
+alter table public.scenes             enable row level security;
+alter table public.roles              enable row level security;
+alter table public.castings           enable row level security;
+
+do $$
+declare
+  t text;
+  policy_name text;
+begin
+  foreach t in array array[
+    'periods','courses','students','room_layouts','seat_assignments','seating_arrangements','seating_rules',
+    'attendance','lesson_plans','lesson_attachments','bathroom_log','schedule_overrides',
+    'pick_lists','pick_list_picks','survey_questions','survey_sets','quiz_boards',
+    'scoreboards','board_games','productions','scenes','roles','castings'
+  ] loop
+    policy_name := format('%s owner select', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for select to authenticated using (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+    policy_name := format('%s owner insert', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for insert to authenticated with check (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+    policy_name := format('%s owner update', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+    policy_name := format('%s owner delete', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for delete to authenticated using (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Storage: the private lesson-files bucket. Keys start with the owner's uid,
+-- and these policies let a signed-in teacher touch only their own folder.
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('lesson-files', 'lesson-files', false, 52428800)
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
+
+do $$
+declare
+  op text;
+  policy_name text;
+  own text := $own$bucket_id = 'lesson-files' and (storage.foldername(name))[1] = (select auth.uid())::text$own$;
+begin
+  foreach op in array array['select', 'insert', 'update', 'delete'] loop
+    policy_name := format('lesson-files owner %s', op);
+    if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname=policy_name) then
+      if op = 'insert' then
+        execute format('create policy %I on storage.objects for insert to authenticated with check (%s)', policy_name, own);
+      elsif op = 'update' then
+        execute format('create policy %I on storage.objects for update to authenticated using (%s) with check (%s)', policy_name, own, own);
+      else
+        execute format('create policy %I on storage.objects for %s to authenticated using (%s)', policy_name, op, own);
+      end if;
+    end if;
+  end loop;
+end $$;
+),
+  sort_order  integer not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+alter table public.productions add column if not exists period_ids jsonb
+  check (period_ids is null or (jsonb_typeof(period_ids) = 'array' and jsonb_array_length(period_ids) between 1 and 20));
+create index if not exists productions_owner_idx on public.productions (owner_id, sort_order);
+
+create table if not exists public.scenes (
+  id            uuid primary key default gen_random_uuid(),
+  owner_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  production_id uuid not null references public.productions(id) on delete cascade,
+  act           integer not null check (act between 1 and 20),
+  scene         integer not null check (scene between 0 and 40),
+  location      text not null default '' check (length(location) <= 120),
+  backdrop      text not null default 'blank' check (backdrop ~ '^[a-z0-9-]{1,30}
+create table if not exists public.schedule_overrides (
+  id           uuid primary key default gen_random_uuid(),
+  owner_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  date         date not null,
+  schedule     text not null check (schedule in (
+                 'early_release', 'regular', 'minimum', 'double_second',
+                 'homecoming', 'finals', 'no_school')),
+  finals_pair  text check (finals_pair in ('1-2', '3-4', '5-6')),
+  note         text,
+  created_at   timestamptz not null default now(),
+  check ((schedule = 'finals') = (finals_pair is not null))
+);
+create unique index if not exists schedule_overrides_date_owner_uidx on public.schedule_overrides (date, owner_id);
+create index if not exists schedule_overrides_owner_idx on public.schedule_overrides (owner_id);
+
+-- ---------------------------------------------------------------------------
+-- Row Level Security. Every table locks down to authenticated users, filtered
+-- by owner_id = auth.uid(). No anon access anywhere in this file — the
+-- if any future student-facing pages need tables, they'd live outside this
+-- schema and get their own narrow anon policies (never grant anon access
+-- to any of the teacher-owned tables above).
+-- ---------------------------------------------------------------------------
+
+alter table public.periods            enable row level security;
+alter table public.courses            enable row level security;
+alter table public.students           enable row level security;
+alter table public.room_layouts       enable row level security;
+alter table public.seat_assignments   enable row level security;
+alter table public.seating_arrangements enable row level security;
+alter table public.seating_rules      enable row level security;
+alter table public.attendance         enable row level security;
+alter table public.lesson_plans       enable row level security;
+alter table public.lesson_attachments enable row level security;
+alter table public.bathroom_log       enable row level security;
+alter table public.schedule_overrides enable row level security;
+alter table public.pick_lists         enable row level security;
+alter table public.pick_list_picks    enable row level security;
+alter table public.survey_questions   enable row level security;
+alter table public.survey_sets        enable row level security;
+alter table public.quiz_boards        enable row level security;
+alter table public.scoreboards        enable row level security;
+alter table public.board_games        enable row level security;
+
+do $$
+declare
+  t text;
+  policy_name text;
+begin
+  foreach t in array array[
+    'periods','courses','students','room_layouts','seat_assignments','seating_arrangements','seating_rules',
+    'attendance','lesson_plans','lesson_attachments','bathroom_log','schedule_overrides',
+    'pick_lists','pick_list_picks','survey_questions','survey_sets','quiz_boards',
+    'scoreboards','board_games'
+  ] loop
+    policy_name := format('%s owner select', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for select to authenticated using (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+    policy_name := format('%s owner insert', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for insert to authenticated with check (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+    policy_name := format('%s owner update', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+    policy_name := format('%s owner delete', t);
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then
+      execute format(
+        'create policy %I on public.%I for delete to authenticated using (owner_id = auth.uid())',
+        policy_name, t
+      );
+    end if;
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Storage: the private lesson-files bucket. Keys start with the owner's uid,
+-- and these policies let a signed-in teacher touch only their own folder.
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('lesson-files', 'lesson-files', false, 52428800)
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
+
+do $$
+declare
+  op text;
+  policy_name text;
+  own text := $own$bucket_id = 'lesson-files' and (storage.foldername(name))[1] = (select auth.uid())::text$own$;
+begin
+  foreach op in array array['select', 'insert', 'update', 'delete'] loop
+    policy_name := format('lesson-files owner %s', op);
+    if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname=policy_name) then
+      if op = 'insert' then
+        execute format('create policy %I on storage.objects for insert to authenticated with check (%s)', policy_name, own);
+      elsif op = 'update' then
+        execute format('create policy %I on storage.objects for update to authenticated using (%s) with check (%s)', policy_name, own, own);
+      else
+        execute format('create policy %I on storage.objects for %s to authenticated using (%s)', policy_name, op, own);
+      end if;
+    end if;
+  end loop;
+end $$;
+),
+  performed     jsonb not null default '{}'::jsonb
+                  check (jsonb_typeof(performed) = 'object' and pg_column_size(performed) <= 4000),
+  sort_order    integer not null default 0,
+  created_at    timestamptz not null default now()
+);
+create index if not exists scenes_production_idx on public.scenes (production_id, sort_order);
+
+create table if not exists public.roles (
+  id            uuid primary key default gen_random_uuid(),
+  owner_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  production_id uuid not null references public.productions(id) on delete cascade,
+  scene_id      uuid not null references public.scenes(id) on delete cascade,
+  name          text not null check (length(btrim(name)) between 1 and 60),
+  cut           boolean not null default false,
+  sort_order    integer not null default 0
+);
+create index if not exists roles_production_idx on public.roles (production_id);
+create index if not exists roles_scene_idx on public.roles (scene_id, sort_order);
+
+create table if not exists public.castings (
+  id            uuid primary key default gen_random_uuid(),
+  owner_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  production_id uuid not null references public.productions(id) on delete cascade,
+  role_id       uuid not null references public.roles(id) on delete cascade,
+  period_id     uuid not null references public.periods(id) on delete cascade,
+  student_id    uuid not null references public.students(id) on delete cascade,
+  created_at    timestamptz not null default now()
+);
+create unique index if not exists castings_role_period_student_uidx on public.castings (role_id, period_id, student_id);
+-- someone who isn't on the roster, cast by a typed name (added later: safe on an existing table)
+alter table public.castings alter column student_id drop not null;
+alter table public.castings add column if not exists name text check (name is null or length(btrim(name)) between 1 and 80);
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'castings_who' and conrelid = 'public.castings'::regclass) then
+    alter table public.castings add constraint castings_who check ((student_id is not null) <> (name is not null));
+  end if;
+end $$;
+create unique index if not exists castings_role_period_name_uidx on public.castings (role_id, period_id, lower(name)) where student_id is null;
+create index if not exists castings_production_idx on public.castings (production_id);
+create index if not exists castings_student_idx on public.castings (student_id);
 
 create table if not exists public.schedule_overrides (
   id           uuid primary key default gen_random_uuid(),
@@ -536,6 +867,7 @@ alter table public.survey_questions   enable row level security;
 alter table public.survey_sets        enable row level security;
 alter table public.quiz_boards        enable row level security;
 alter table public.scoreboards        enable row level security;
+alter table public.board_games        enable row level security;
 
 do $$
 declare
@@ -546,7 +878,7 @@ begin
     'periods','courses','students','room_layouts','seat_assignments','seating_arrangements','seating_rules',
     'attendance','lesson_plans','lesson_attachments','bathroom_log','schedule_overrides',
     'pick_lists','pick_list_picks','survey_questions','survey_sets','quiz_boards',
-    'scoreboards'
+    'scoreboards','board_games'
   ] loop
     policy_name := format('%s owner select', t);
     if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=policy_name) then

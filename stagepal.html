@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StagePal — TeacherPal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <script>(function(){try{var t=localStorage.getItem('teacherpal.theme')||'default';t={jarvis:'default',marwa:'pink',earthy:'default'}[t]||t;document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('teacherpal.effects')==='reduced')document.documentElement.setAttribute('data-effects','reduced');}catch(e){document.documentElement.setAttribute('data-theme','default');}})();</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar"></header>
+
+    <main class="page stage-page" data-view="track">
+      <div id="status" class="status"></div>
+
+      <!-- ============ The sign-up tracker ============ -->
+      <section class="sp-track" id="sp-track" aria-label="Casting tracker">
+        <h1 class="sp-vh">StagePal</h1>
+        <header class="sp-head" id="sp-head">
+          <span class="sp-prod-wrap">
+            <select id="sp-prod" aria-label="Production"></select>
+            <details class="sp-menu" id="sp-prod-menu">
+              <summary title="Production" aria-label="Production menu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary>
+              <div class="sp-menu-panel" role="menu">
+                <button type="button" role="menuitem" data-act="new">New production…</button>
+                <button type="button" role="menuitem" data-act="settings">Settings…</button>
+                <button type="button" role="menuitem" data-act="add-scene">Add a scene…</button>
+                <button type="button" role="menuitem" data-act="delete" class="sp-danger">Delete production</button>
+              </div>
+            </details>
+          </span>
+          <div class="sp-tabs" id="sp-tabs" role="tablist" aria-label="Period"></div>
+          <button type="button" class="sp-uncast" id="sp-uncast" hidden></button>
+          <span class="sp-grow"></span>
+          <span class="sp-save" id="sp-save" aria-live="polite"></span>
+          <span class="sp-perfcount" id="sp-perfcount"></span>
+          <div class="sp-views" role="group" aria-label="View">
+            <button type="button" class="sp-view" data-view="scene" aria-pressed="true">By scene</button>
+            <button type="button" class="sp-view" data-view="student" aria-pressed="false">By student</button>
+            <button type="button" class="sp-view" data-view="print" aria-pressed="false">Cast list</button>
+          </div>
+        </header>
+
+        <nav class="sp-strip" id="sp-strip" aria-label="Acts and scenes" hidden></nav>
+
+        <div class="sp-body" id="sp-body">
+          <aside class="sp-side" id="sp-side"></aside>
+          <section class="sp-main" id="sp-main" aria-live="off"></section>
+        </div>
+
+        <!-- no productions yet / before the migration -->
+        <section class="sp-empty" id="sp-empty" hidden>
+          <span class="sp-drape l" aria-hidden="true"></span><span class="sp-drape r" aria-hidden="true"></span>
+          <div class="sp-pick">
+            <h2>Put on a play</h2>
+            <div class="sp-posters" id="sp-empty-plays"></div>
+            <button type="button" class="sp-textbtn" id="sp-pick-back" hidden>← Back to <span id="sp-pick-back-name"></span></button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============ Perform mode (the host window) ============ -->
+      <section class="sp-perform" id="sp-perform" aria-label="Perform">
+        <div class="sp-stage-wrap"><div class="sp-stage" id="sp-stage"></div></div>
+        <div class="sp-host no-present" role="toolbar" aria-label="Performance controls">
+          <div class="sp-host-row">
+            <button type="button" class="btn" id="sp-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Tracker</button>
+            <span class="sp-host-group">
+              <button type="button" class="icon-btn" id="sp-prev" title="Previous scene (Shift+←)" aria-label="Previous scene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <span class="sp-host-scene" id="sp-host-scene"></span>
+              <button type="button" class="icon-btn" id="sp-next" title="Next scene (Shift+→)" aria-label="Next scene"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            </span>
+            <span class="sp-pchips" id="sp-perf-periods" role="group" aria-label="Periods performing"></span>
+            <button type="button" class="btn" id="sp-cast-toggle" role="switch" aria-checked="true" title="Show or hide the cast list (C)">Cast list</button>
+            <button type="button" class="btn" id="sp-performed" aria-pressed="false" title="Tick this scene off for this period (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="sp-performed-label">Mark performed</span></button>
+          </div>
+          <div class="sp-host-row">
+            <span class="sp-host-group sp-bd-pick">
+              <button type="button" class="icon-btn" id="sp-bd-prev" title="Previous backdrop (←)" aria-label="Previous backdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <span class="sp-bd-name" id="sp-bd-name"></span>
+              <button type="button" class="icon-btn" id="sp-bd-next" title="Next backdrop (→)" aria-label="Next backdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            </span>
+            <span class="sp-host-group" id="sp-script-wrap" hidden>
+              <button type="button" class="btn" id="sp-script-toggle" role="switch" aria-checked="false" title="Show the script on the projector, speech by speech (S)">Script</button>
+              <span class="sp-host-group" id="sp-script-nav" hidden>
+                <button type="button" class="icon-btn" id="sp-script-prev" title="Previous speech (←)" aria-label="Previous speech"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+                <span class="sp-script-pos" id="sp-script-pos"></span>
+                <button type="button" class="icon-btn" id="sp-script-next" title="Next speech (→)" aria-label="Next speech"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+              </span>
+            </span>
+            <span class="sp-grow"></span>
+            <span class="sp-proj" id="sp-proj" data-on="0"><span class="sp-proj-dot" aria-hidden="true"></span><span id="sp-proj-text">No projector window</span></span>
+            <button type="button" class="btn win-btn" id="sp-popout" title="Opens a window you can make full screen on your projector"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Full screen window</button>
+            <button type="button" class="btn win-btn" id="sp-pip" title="A small window that floats above other apps" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12.5" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"/></svg>Mini window</button>
+            <button type="button" class="icon-btn fs-btn" data-fullscreen aria-pressed="false" title="Full screen (F)" aria-label="Toggle full screen"><span class="when-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></span><span class="when-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg></span></button>
+          </div>
+          <p class="sp-host-keys" id="sp-host-keys"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- the student picker: a centred panel -->
+  <!-- one character's lines in the open scene, each with its cue -->
+  <dialog class="sp-dialog sp-text-dialog" id="sp-lines-dialog" aria-labelledby="sp-lines-h">
+    <div class="sp-text-body">
+      <header class="sp-text-head"><div><h2 id="sp-lines-h"></h2><p id="sp-lines-sub"></p></div><button type="button" class="sp-btn" id="sp-lines-close">Close</button></header>
+      <div class="sp-text-scroll" id="sp-lines-body"></div>
+    </div>
+  </dialog>
+
+  <!-- the whole scene, with who plays whom -->
+  <dialog class="sp-dialog sp-text-dialog sp-read" id="sp-read-dialog" aria-labelledby="sp-read-h">
+    <div class="sp-text-body">
+      <header class="sp-text-head"><div><h2 id="sp-read-h"></h2><p id="sp-read-sub"></p></div><button type="button" class="sp-btn" id="sp-read-close">Close</button></header>
+      <div class="sp-text-scroll" id="sp-read-body"></div>
+    </div>
+  </dialog>
+
+  <!-- the step before Perform: which periods are on stage -->
+  <dialog class="sp-dialog sp-perf-dialog" id="sp-perf-dialog" aria-labelledby="sp-perf-h">
+    <form method="dialog" class="sp-dialog-body" id="sp-perf-form">
+      <h2 id="sp-perf-h">Who's performing?</h2>
+      <div class="sp-checks" id="sp-perf-checks"></div>
+      <footer class="sp-dialog-foot"><button type="button" class="sp-btn" id="sp-perf-cancel">Cancel</button><button type="submit" class="sp-btn sp-btn-gold" id="sp-perf-go">Perform</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="sp-dialog" id="sp-new-dialog" aria-labelledby="sp-new-h">
+    <form method="dialog" class="sp-dialog-body" id="sp-new-form">
+      <h2 id="sp-new-h">Your own play</h2>
+      <label class="sp-field"><span>What's it called?</span><input type="text" id="sp-new-name" maxlength="80" required autocomplete="off"></label>
+      <div class="sp-field" id="sp-new-periods-field">
+        <span>Which periods are doing it?</span>
+        <div class="sp-checks" id="sp-new-periods"></div>
+        <div class="sp-quick" id="sp-new-quick"></div>
+        <p class="sp-dialog-note" id="sp-new-note" hidden></p>
+        <p class="sp-dialog-err" id="sp-new-err" role="alert"></p>
+      </div>
+      <footer class="sp-dialog-foot"><button type="button" class="sp-btn" id="sp-new-cancel">Cancel</button><button type="submit" class="sp-btn sp-btn-gold" id="sp-new-go">Create</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="sp-dialog" id="sp-scene-dialog" aria-labelledby="sp-scene-h">
+    <form method="dialog" class="sp-dialog-body" id="sp-scene-form">
+      <h2 id="sp-scene-h">Scene</h2>
+      <div class="sp-scene-fields">
+        <label class="sp-field sp-narrow"><span>Act</span><input type="number" id="sp-sc-act" min="1" max="20" required></label>
+        <label class="sp-field sp-narrow"><span>Scene</span><input type="number" id="sp-sc-num" min="0" max="40" required></label>
+        <label class="sp-field sp-wide"><span>Where</span><input type="text" id="sp-sc-loc" maxlength="120" autocomplete="off" placeholder="Capulet's orchard"></label>
+        <label class="sp-field"><span>Backdrop</span><select id="sp-sc-bd"></select></label>
+      </div>
+      <div class="sp-field"><span>Characters</span>
+        <ol class="sp-role-edit" id="sp-sc-roles"></ol>
+        <button type="button" class="sp-textbtn" id="sp-sc-addrole">+ Add character</button>
+      </div>
+      <footer class="sp-dialog-foot">
+        <button type="button" class="sp-textbtn sp-danger" id="sp-sc-delete">Delete scene</button>
+        <span class="sp-grow"></span>
+        <button type="button" class="sp-btn" id="sp-sc-cancel">Cancel</button>
+        <button type="submit" class="sp-btn sp-btn-gold">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sp-dialog" id="sp-uncast-dialog" aria-labelledby="sp-uncast-h">
+    <div class="sp-dialog-body">
+      <h2 id="sp-uncast-h">Not cast yet</h2>
+      <div id="sp-uncast-body" class="sp-uncast-body"></div>
+      <footer class="sp-dialog-foot"><span class="sp-grow"></span><button type="button" class="sp-btn" id="sp-uncast-close">Done</button></footer>
+    </div>
+  </dialog>
+
+  <script src="shared.js"></script>
+  <script src="schedule.js"></script>
+  <script src="nav.js"></script>
+  <script src="stagepal-plays.js"></script>
+  <script src="stagepal-backdrops.js"></script>
+  <script src="stagepal-scripts.js"></script>
+  <script src="stagepal.js"></script>
+</body>
+</html>

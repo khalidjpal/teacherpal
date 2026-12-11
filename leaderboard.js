@@ -34,7 +34,10 @@
   const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
   const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString();
   const rid = () => Math.random().toString(36).slice(2, 9);
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // motion off: the computer's setting, or the app's Reduce effects (its cache: the
+  // projector window has no shared.js)
+  const fxReduced = () => { try { return localStorage.getItem('teacherpal.effects') === 'reduced'; } catch { return false; } };
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches || fxReduced();
   const clampScore = (n) => Math.max(-SCORE_MAX, Math.min(SCORE_MAX, Math.round(n)));
 
   // ranks: by score, ties share a rank (1 1 3); the top three ranks are marked
@@ -55,7 +58,7 @@
   const setMedal = (node, m) => { if (m) node.dataset.medal = m; else delete node.dataset.medal; };
 
   // move a list's children to their new places smoothly (FLIP)
-  function flip(list, mutate) {
+  function flip(list, mutate, ms = 420) {
     const before = new Map([...list.children].map((n) => [n.dataset.id, n.getBoundingClientRect()]));
     mutate();
     if (reduced() || !before.size) return;
@@ -65,7 +68,7 @@
       const a = n.getBoundingClientRect();
       const dx = b.left - a.left, dy = b.top - a.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-      n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      n.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.3,.1,.2,1)' });
     }
   }
   function bump(node) {
@@ -75,7 +78,95 @@
   }
 
   // ---------- the standings alone (full screen and the projector window) ----------
+  // Up to BLOCK_MAX entries (the four-team board, mostly) are big blocks side
+  // by side, highest first: gold / silver / bronze frames and medals, a crown
+  // on the leader, a goose egg for a team on zero. More than that are rows,
+  // with the same medals and egg, smaller. Both windows draw from the same
+  // state and animate from the difference to what they last showed, so the
+  // projector moves with the host. Motion is transform and opacity only
+  // (Web Animations); with reduced() it is instant reorders and fades.
+  const BLOCK_MAX = 6;
+  const TEAM_COLORS = ['#E5484D', '#3B82F6', '#22C55E', '#F5B301', '#A855F7', '#F97316', '#EC4899', '#14B8A6'];
+  const NAMED_COLORS = [[/\bred\b/i, '#E5484D'], [/\bblue\b/i, '#3B82F6'], [/\bgreen\b/i, '#22C55E'], [/\b(gold|yellow)\b/i, '#F5B301'], [/\b(purple|violet)\b/i, '#A855F7'], [/\borange\b/i, '#F97316'], [/\bpink\b/i, '#EC4899'], [/\bteal\b/i, '#14B8A6']];
+  const teamColor = (name, i) => { const m = NAMED_COLORS.find(([re]) => re.test(name)); return m ? m[1] : TEAM_COLORS[i % TEAM_COLORS.length]; };
+  const CROWN = '<svg viewBox="0 0 64 44" aria-hidden="true"><path d="M5 38 9 11l13 14L32 5l10 20 13-14 4 27z" fill="#FFD23F" stroke="#8A6A12" stroke-width="3" stroke-linejoin="round"/><path d="M5 38h54" stroke="#8A6A12" stroke-width="5" stroke-linecap="round"/><circle cx="9" cy="10" r="4" fill="#FFF1B8" stroke="#8A6A12" stroke-width="2"/><circle cx="32" cy="5" r="4" fill="#FFF1B8" stroke="#8A6A12" stroke-width="2"/><circle cx="55" cy="10" r="4" fill="#FFF1B8" stroke="#8A6A12" stroke-width="2"/></svg>';
+  const EGG = '<svg viewBox="0 0 60 76" aria-hidden="true"><path d="M30 4c16 0 26 26 26 42S44 72 30 72 4 62 4 46 14 4 30 4z" fill="#F6F1E4" stroke="#8D8799" stroke-width="3"/><path d="M5 41l11-6 9 8 9-9 8 8 12-6" fill="none" stroke="#6B6577" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 18c-4 5-6 10-7 15" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></svg>';
+  const WEED = '<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#B89A6A" stroke-width="2" stroke-linecap="round"><circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="16" ry="7"/><ellipse cx="20" cy="20" rx="7" ry="16"/><ellipse cx="20" cy="20" rx="13" ry="5" transform="rotate(45 20 20)"/><ellipse cx="20" cy="20" rx="13" ry="5" transform="rotate(-45 20 20)"/><path d="M8 12l9 6M31 27l-8-5M12 30l6-7M29 10l-6 8"/></svg>';
+  const eggHtml = `<span class="lb-egg" aria-hidden="true">${EGG}${EGG}</span>`;
+
   const show = { title: $('lb-show-title'), list: $('lb-show-list'), empty: $('lb-show-empty') };
+  function makeShowBlock(id) {
+    const li = el('li', 'lb-blk');
+    li.dataset.id = id;
+    li.innerHTML = `<div class="lb-blk-in"><span class="lb-crown" aria-hidden="true">${CROWN}</span><div class="lb-blk-frame"><i class="lb-blk-shine"></i><div class="lb-blk-face"><i class="lb-blk-bar"></i><i class="lb-blk-pulse"></i><span class="lb-blk-medal" aria-hidden="true"></span><span class="lb-blk-name"></span><b class="lb-blk-score"><span class="lb-cnt"></span>${eggHtml}</b><i class="lb-weed" aria-hidden="true">${WEED}</i></div></div></div>`;
+    return li;
+  }
+  function makeShowRow(id) {
+    const li = el('li', 'lb-srow');
+    li.dataset.id = id;
+    li.innerHTML = `<i class="lb-blk-pulse"></i><span class="lb-srank"></span><span class="lb-sname"></span><b class="lb-sscore"><span class="lb-cnt"></span>${eggHtml}</b>`;
+    return li;
+  }
+  // the number counts to its new value instead of jumping
+  function countTo(li, numEl, to) {
+    const from = li._shown == null ? to : li._shown;
+    cancelAnimationFrame(li._raf);
+    if (from === to || reduced()) { li._shown = to; numEl.textContent = fmt(to); return; }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 500), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      li._shown = v; numEl.textContent = fmt(v);
+      if (k < 1) li._raf = requestAnimationFrame(step);
+    };
+    li._raf = requestAnimationFrame(step);
+  }
+  // the egg cracks open: its halves fly apart over the number that replaces it
+  function crack(li) {
+    const cell = li.querySelector('.lb-blk-score, .lb-sscore');
+    const ghost = cell.querySelector('.lb-egg').cloneNode(true);
+    ghost.classList.add('fly');
+    cell.appendChild(ghost);
+    const [top, bot] = ghost.children;
+    if (reduced()) ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+    else {
+      top.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-18%, -70%) rotate(-28deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+      bot.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(12%, 45%) rotate(14deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+      const face = li.querySelector('.lb-blk-face') || li;
+      face.animate([{ transform: 'scale(0.9)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+    }
+    setTimeout(() => ghost.remove(), 560);
+  }
+  function pulse(li) {
+    const p = li.querySelector('.lb-blk-pulse');
+    if (p) p.animate([{ opacity: 0 }, { opacity: 0.4 }, { opacity: 0 }], { duration: 620, easing: 'ease-out' });
+    if (reduced()) return;
+    const face = li.querySelector('.lb-blk-face');
+    if (face) face.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 440, easing: 'ease-out' });
+  }
+  // someone takes 1st: the old leader's crown lifts off, then the new leader's
+  // block rises, the crown drops onto it and a shimmer crosses its gold frame
+  function leadChange(gained, lost) {
+    const calmNow = reduced();
+    lost.forEach((li) => {
+      const c = li.querySelector('.lb-crown'), inn = li.querySelector('.lb-blk-in');
+      if (!c) return;
+      if (calmNow) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }); return; }
+      c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-130%) rotate(-12deg)', opacity: 0 }], { duration: 280, easing: 'ease-in' });
+      inn.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+    });
+    const wait = lost.some((li) => li.querySelector('.lb-crown')) ? 280 : 0;
+    gained.forEach((li) => {
+      const c = li.querySelector('.lb-crown'), inn = li.querySelector('.lb-blk-in'), sh = li.querySelector('.lb-blk-shine');
+      if (!c) return;
+      if (calmNow) { c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: wait, fill: 'backwards' }); return; }
+      inn.animate([{ transform: 'translateY(0%) scale(1)' }, { transform: 'translateY(-5%) scale(1.1)' }, { transform: 'translateY(0%) scale(1.06)' }], { duration: 700, delay: wait, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' });
+      c.animate([
+        { transform: 'translateY(-220%) rotate(-14deg)', opacity: 0, easing: 'ease-in' }, { offset: 0.6, transform: 'translateY(6%) rotate(3deg)', opacity: 1, easing: 'ease-out' },
+        { offset: 0.8, transform: 'translateY(-14%) rotate(-2deg)', opacity: 1, easing: 'ease-in' }, { transform: 'none', opacity: 1 },
+      ], { duration: 620, delay: wait + 260, fill: 'backwards' });
+      sh.animate([{ transform: 'translateX(-140%) skewX(-18deg)', opacity: 0.95 }, { transform: 'translateX(140%) skewX(-18deg)', opacity: 0.95 }], { duration: 850, delay: wait + 820, easing: 'ease-in-out' });
+    });
+  }
   function paintShow(board, noBoard) {
     const list = show.list;
     if (!board) {
@@ -91,38 +182,56 @@
     show.empty.textContent = 'Nobody on this scoreboard yet.';
     const info = rankInfo(entries);
     const order = board.sortMode === 'order' ? entries : info.sorted;
-    const n = order.length;
-    const cols = n <= 7 ? 1 : n <= 16 ? 2 : n <= 30 ? 3 : 4;
+    const n = order.length, blocks = n <= BLOCK_MAX;
+    // a goose egg is for a team left on zero once someone has scored: a fresh
+    // board, everyone level, is just a board at 0
+    const eggs = !entries.every((e) => e.score === entries[0].score);
+    const cols = blocks ? Math.max(1, n) : n <= 16 ? 2 : n <= 30 ? 3 : 4;
     list.style.setProperty('--cols', cols);
-    list.style.setProperty('--rows', Math.max(1, Math.ceil(n / cols)));
+    list.style.setProperty('--rows', blocks ? 1 : Math.max(1, Math.ceil(n / cols)));
     list.dataset.cols = cols;
-    const old = new Map([...list.children].map((li) => [li.dataset.id, li]));
+    list.dataset.mode = blocks ? 'blocks' : 'rows';
+    const cls = blocks ? 'lb-blk' : 'lb-srow';
+    const old = new Map([...list.children].filter((li) => li.classList.contains(cls)).map((li) => [li.dataset.id, li]));
+    const gained = [], lost = [], after = [];
     flip(list, () => {
-      const rows = order.map((e) => {
-        let li = old.get(e.id);
-        if (!li) {
-          li = el('li', 'lb-srow');
-          li.dataset.id = e.id;
-          li.append(el('span', 'lb-srank'), el('span', 'lb-sname'), el('b', 'lb-sscore'));
-        }
-        const [rk, nm, sc] = li.children;
-        rk.textContent = String(info.rank.get(e.id));
-        nm.textContent = e.name;
-        nm.title = e.name;
-        sc.textContent = fmt(e.score);
-        if (li.dataset.score != null && +li.dataset.score !== e.score) bump(sc);
+      list.replaceChildren(...order.map((e) => {
+        const li = old.get(e.id) || (blocks ? makeShowBlock(e.id) : makeShowRow(e.id));
+        const fresh = li.dataset.score == null;
+        const was = { score: +li.dataset.score, medal: li.dataset.medal || '', egg: li.dataset.egg === '1' };
+        const medal = info.medal(e.id), egg = eggs && e.score === 0, rank = info.rank.get(e.id);
+        li.style.setProperty('--tc', teamColor(e.name, entries.indexOf(e)));
+        const nm = li.querySelector('.lb-blk-name, .lb-sname');
+        nm.textContent = e.name; nm.title = e.name;
+        const badge = li.querySelector('.lb-blk-medal, .lb-srank');
+        badge.textContent = String(rank);
+        const cell = li.querySelector('.lb-blk-score, .lb-sscore');
+        cell.setAttribute('aria-label', fmt(e.score));
+        cell.dataset.len = String(Math.min(7, fmt(e.score).length));
         li.dataset.score = String(e.score);
-        setMedal(li, info.medal(e.id));
+        setMedal(li, medal);
+        if (egg) li.dataset.egg = '1'; else delete li.dataset.egg;
+        const num = li.querySelector('.lb-cnt');
+        if (fresh) { li._shown = e.score; num.textContent = fmt(e.score); return li; }
+        if (was.egg && !egg) { li._shown = 0; after.push(() => crack(li)); }
+        if (was.score !== e.score) after.push(() => pulse(li));
+        countTo(li, num, e.score);
+        if (medal === 'gold' && was.medal !== 'gold') gained.push(li);
+        if (medal !== 'gold' && was.medal === 'gold') lost.push(li);
         return li;
-      });
-      list.replaceChildren(...rows);
-    });
+      }));
+    }, 400);
+    after.forEach((fn) => fn());
+    if (gained.length || lost.length) leadChange(gained, lost);
   }
 
   // ---------- the projector window: read-only, fed by the main tab ----------
   if (POPOUT) {
     const bc = new BroadcastChannel(CHANNEL);
     let heard = false;
+    const syncFx = () => { if (fxReduced()) document.documentElement.dataset.effects = 'reduced'; else delete document.documentElement.dataset.effects; };
+    syncFx();
+    addEventListener('storage', syncFx);
     bc.onmessage = (m) => {
       const d = m.data || {};
       if (d.type !== 'state') return;
@@ -1029,7 +1138,7 @@
       selectBoard(b);
       showView('score');
     } catch (e) {
-      err.textContent = isMissingTableError(e) ? 'The Leaderboard needs migration-scoreboards.sql: run it in the Supabase SQL editor.' : 'Couldn’t save. Check the connection and try again.';
+      err.textContent = isMissingTableError(e) ? 'The Leaderboard needs migration-scoreboards.sql: run it in the Supabase SQL editor.' : isNetworkError(e) ? `Couldn’t save. ${DB_UNREACHABLE}` : `Couldn’t save. ${dbProblem(e)}`;
       console.error(e);
     } finally {
       btn.disabled = false;
@@ -1093,6 +1202,8 @@
   // Ctrl+Z undoes; Esc goes back home (not from a dialog, a field, or the Esc
   // that just left full screen)
   let presentOffAt = 0;
+  // Esc: keeping score goes back to the scoreboards (below); from there nav.js goes to the hub
+  window.tpLeave = () => (page.dataset.view === 'home' ? null : false);
   document.addEventListener('teacherpal:present', (e) => {
     if (e.detail && e.detail.on) requestAnimationFrame(() => paintShow(cur, 'Pick a scoreboard on the Leaderboard home.'));
     else presentOffAt = Date.now();

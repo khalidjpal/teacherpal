@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StagePal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script>(function(){try{if(localStorage.getItem('teacherpal.effects')==='reduced')document.documentElement.setAttribute('data-effects','reduced');}catch(e){}})();</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="sp-popout no-auth">
+  <!-- Read-only projector view (and, at ?mini=1, the mini window). The main
+       StagePal tab sends the scene over BroadcastChannel('teacherpal-stagepal');
+       this window only draws what it is sent: never a host control. -->
+  <main class="sp-pop-main"><div class="sp-stage" id="sp-stage"></div></main>
+  <script src="stagepal-backdrops.js"></script>
+  <script src="stagepal.js"></script>
+</body>
+</html>

@@ -1202,7 +1202,7 @@ function initBathroom({ mount = '#bathroom' } = {}) {
       const [st, tr, hi] = await Promise.all([
         getStudents(periodId),
         getBathroomLog(periodId, date).catch((err) => {
-          setStatus(`Bathroom log unavailable — run migration-lessons-bathroom.sql in the Supabase SQL editor. (${err.message})`, 'error');
+          setStatus(`Bathroom log unavailable. ${dbProblem(err, 'migration-lessons-bathroom.sql')}`, 'error');
           return [];
         }),
         getBathroomHistory(periodId).catch(() => []),

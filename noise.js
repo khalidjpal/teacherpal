@@ -21,6 +21,8 @@
 
 (function () {
   const isPopout = document.body.classList.contains('noise-popout');
+  // Esc = back to the hub (nav.js); ask first while the mic is on
+  if (!isPopout) window.tpLeave = () => (state.running ? 'The noise meter is listening. Go back to the hub? That turns the mic off.' : null);
   const CH = 'teacherpal-noise';
   const SETTINGS_KEY = 'teacherpal.noise.settings';
   const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CH) : null;

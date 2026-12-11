@@ -170,7 +170,7 @@ function initAttendance({ mount = '#attendance', mode = 'full' } = {}) {
         getStudents(currentPeriodId),
         getActiveSeating(currentPeriodId).catch(() => ({ layout: null, assignments: {} })),
         getAttendance(currentPeriodId, viewDate).catch((err) => {
-          setStatus(`Attendance table unavailable — run migration-attendance.sql in the Supabase SQL editor. (${err.message})`, 'error');
+          setStatus(`Attendance unavailable. ${dbProblem(err, 'migration-attendance.sql')}`, 'error');
           return null;
         }),
       ]);

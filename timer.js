@@ -17,6 +17,8 @@
 
 (function () {
   const isPopout = document.body.classList.contains('timer-popout');
+  // Esc = back to the hub (nav.js); ask first while a timer is going
+  if (!isPopout) window.tpLeave = () => (state.running ? 'The timer is running. Go back to the hub? It keeps counting, but it will not beep while this page is closed.' : null);
   const CH = 'teacherpal-timer';
   const STORE_KEY = 'teacherpal.timer.state';
   const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CH) : null;

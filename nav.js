@@ -25,11 +25,13 @@ const NAV_SECTIONS = [
   { id: 'games', label: 'Games', items: [
     { href: 'showdown.html', label: 'Family Feud' },
     { href: 'quiz.html', label: 'Jeopardy' },
+    { href: 'board.html', label: 'BoardPal' },
     { href: 'leaderboard.html', label: 'Leaderboard' },
   ] },
   { id: 'planning', label: 'Planning', items: [
     { href: 'lessons.html', label: 'Lesson Plans' },
     { href: 'seating.html', label: 'Seating' },
+    { href: 'stagepal.html', label: 'StagePal' },
   ] },
   { id: 'system', label: 'System', items: [
     { href: 'schedule.html', label: 'Schedule' },
@@ -91,8 +93,18 @@ function renderTopNav() {
   const fullEmail = user ? (user.email || '') : '';
   header.classList.add('hud-bar', 'topnav');
   header.classList.toggle('no-links', noLinks);
+  // The way out is a word: "◆ TeacherPal / Games / BoardPal", every part a
+  // link (the hub, the hub's section, this tool's own first screen).
+  const hereSection = NAV_SECTIONS.find((sec) => sec.items.some((it) => it.href === page));
+  const hereItem = hereSection && hereSection.items.find((it) => it.href === page);
+  const crumbs = noLinks || !hereItem ? '' : `
+      <span class="crumb-sep" aria-hidden="true">/</span><a class="crumb" href="index.html#${hereSection.id}" title="Back to hub: ${hereSection.label}">${hereSection.label}</a>
+      <span class="crumb-sep" aria-hidden="true">/</span><a class="crumb crumb-here" href="${hereItem.href}" aria-current="page" title="${hereItem.label}: back to its first screen">${hereItem.label}</a>`;
+  header.classList.toggle('has-crumbs', !!crumbs);
   header.innerHTML = `
-    <a class="hud-brand" href="index.html"><span class="hud-brand-mark" aria-hidden="true"></span>TeacherPal</a>
+    <nav class="crumbs" aria-label="Where you are">
+      <a class="hud-brand" href="index.html" title="${noLinks ? 'TeacherPal hub' : 'Back to hub'}"${noLinks ? ' aria-current="page"' : ''}><span class="hud-brand-mark" aria-hidden="true"></span>TeacherPal</a>${crumbs}
+    </nav>
     ${noLinks ? '' : `<nav class="nav-links" aria-label="Screens">${links}</nav>`}
     <div class="hud-tail">
       ${showAccount ? `<span class="hud-stat hud-account" title="Signed in as ${escapeHtml(shortName)}${fullEmail && fullEmail !== shortName ? ' (' + escapeHtml(fullEmail) + ')' : ''}"><span class="hud-key">USER</span><span class="hud-val" id="hud-user">${escapeHtml(shortName)}</span></span>` : ''}
@@ -361,13 +373,40 @@ function navTick() {
 
 renderTopNav();   // nav.js is loaded at the end of <body>, so the header exists
 
+// Esc on a tool's main screen = back to the hub. It only fires when nothing
+// else wants the key: no dialog or menu open, not typing, not in full screen
+// (Esc leaves that), and the page didn't use it. A page can speak for itself
+// with window.tpLeave = () => false (I'm using Esc: stay) | 'question' (ask
+// first: a game in progress, something running) | null (go).
+(function wireEscapeHome() {
+  if (document.body.classList.contains('launcher') || !NAV_ITEMS.some((it) => it.href === currentPage())) return;
+  let presentOffAt = 0;
+  document.addEventListener('teacherpal:present', (e) => { if (!(e.detail && e.detail.on)) presentOffAt = Date.now(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    if (document.body.classList.contains('present') || document.fullscreenElement || Date.now() - presentOffAt < 400) return;
+    if (document.querySelector('dialog[open], details[open], .nav-group[data-open="1"], .more-menu:not([hidden]), [id$="-menu"]:not([hidden]):not(details):not(.nav-menu)')) return;
+    const t = document.activeElement;
+    if (t && t.matches && t.matches('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    let guard = null;
+    try { guard = typeof window.tpLeave === 'function' ? window.tpLeave() : null; } catch (err) { console.error(err); return; }
+    if (guard === false) return;
+    // after the page's own handlers: if one of them took the key, stay
+    setTimeout(() => {
+      if (e.defaultPrevented) return;
+      if (typeof guard === 'string' && guard && !confirm(guard)) return;
+      location.href = 'index.html';
+    }, 0);
+  }, true);
+})();
+
 // periods + overrides feed the readouts; pages reuse them through navReady
 const navReady = (async () => {
   if (!isConfigured()) return navState;
   try {
     const [periods, overrides] = await Promise.all([
       getPeriods(),
-      getScheduleOverrides().catch((err) => { console.error('schedule overrides', err); setStatus(`Schedule overrides unavailable — run migration-schedule-overrides.sql. (${err.message})`, 'error'); return []; }),
+      getScheduleOverrides().catch((err) => { console.error('schedule overrides', err); setStatus(`Schedule overrides unavailable. ${dbProblem(err, 'migration-schedule-overrides.sql')}`, 'error'); return []; }),
     ]);
     navState.periods = periods;
     navState.overrides = overrides;
@@ -466,7 +505,9 @@ function openCoursesDialog() {
       periods.sort((a, b) => (bellOf(a) ?? 99) - (bellOf(b) ?? 99) || a.sort_order - b.sort_order);
       render();
     } catch (err) {
-      body.innerHTML = `<p class="cd-error">Courses aren't set up yet — run <b>migration-courses.sql</b> in the Supabase SQL editor. <span>(${escapeHtml(err.message)})</span></p>`;
+      body.innerHTML = isMissingTableError(err)
+        ? '<p class="cd-error">Courses aren\'t set up yet — run <b>migration-courses.sql</b> in the Supabase SQL editor.</p>'
+        : `<p class="cd-error">Couldn't load your courses. ${escapeHtml(dbProblem(err))}</p>`;
     }
   }
   const fail = (err) => setStatus(/duplicate|23505|409/.test(String(err.message)) ? 'You already have a course with that name.' : String(err.message), 'error');

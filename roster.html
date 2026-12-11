@@ -134,6 +134,7 @@
     let query = '';
     let sortMode = 'last';
     let editMode = false;
+    window.tpLeave = () => (editMode ? false : null);   // Esc leaves edit mode first; then nav.js goes to the hub
     let undo = null;          // { student, timer }
 
     const currentPeriod = () => periods.find((p) => p.id === currentPeriodId) || null;

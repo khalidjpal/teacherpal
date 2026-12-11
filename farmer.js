@@ -402,9 +402,10 @@
           await setMyFarmer(same(look, DEFAULT) ? null : look);
           status.textContent = 'Saved';
         } catch (err) {
-          status.textContent = /set_my_farmer|PGRST202|404/.test(String(err && err.message))
-            ? 'Not saved: run migration-farmer.sql in Supabase.'
-            : `Not saved: ${err && err.message}`;
+          // PGRST202 = Supabase answered that set_my_farmer() doesn't exist
+          status.textContent = typeof isNetworkError === 'function' && isNetworkError(err) ? `Not saved. ${DB_UNREACHABLE}`
+            : (err && err.pgCode === 'PGRST202') ? 'Not saved: run migration-farmer.sql in Supabase.'
+              : `Not saved: ${err && err.message}`;
         }
       }, 400);
     }

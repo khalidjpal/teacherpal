@@ -658,6 +658,8 @@
     // entered with R / the Rotate button / dragging the handle
     // =====================================================================
     let rotSession = null;   // { ids, cx, cy, starts: Map, baseAngle, byDrag, angle }
+    // Esc = back to the hub (nav.js) only when Esc has nothing left to do here; never inside the setup wizard
+    window.tpLeave = () => (EMBED || picked || rotSession || selected.size ? false : null);
 
     const rotIds = () => [...selected].filter((id) => pieceById(id));   // desks and the Front marker
 
@@ -1890,12 +1892,14 @@
         } catch (err) {
           console.error(err);
           arrTableMissing = true;
-          setStatus('Saved arrangements not found — run migration-seating-arrangements.sql in the Supabase SQL editor, then reload. Nothing on this page can be saved until then.', 'error');
+          setStatus(isMissingTableError(err)
+            ? 'Saved arrangements not found — run migration-seating-arrangements.sql in the Supabase SQL editor, then reload. Nothing on this page can be saved until then.'
+            : `Saved arrangements could not be loaded, so nothing on this page can be saved. ${dbProblem(err)} Then reload.`, 'error');
         }
         try {
           const r = await getFormulaRules(currentPeriodId, RULE_SCOPE);
           rules = r.rules; useFormula = r.useFormula;
-        } catch (err) { console.error(err); setStatus('Formula rules could not be loaded — run migration-rule-scopes.sql in the Supabase SQL editor.', 'error'); }
+        } catch (err) { console.error(err); setStatus(`Formula rules could not be loaded. ${dbProblem(err, 'migration-rule-scopes.sql')}`, 'error'); }
         const ids0 = new Set(students.map((s) => s.id));
         rules = rules.filter((r) => ids0.has(r.a) && (!ruleIsPair(r.type) || ids0.has(r.b)));
         absentToday = absentTodayFor(currentPeriodId);

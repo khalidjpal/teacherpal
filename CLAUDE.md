@@ -20,10 +20,10 @@ Dark dashboard look with a subtle pink accent (see design-ref.png).
 
 ## Screens
 
-Fourteen screens behind **five grouped dropdowns** in the top nav (built by
+Sixteen screens behind **five grouped dropdowns** in the top nav (built by
 `nav.js` on every page), mirroring the hub's sections: **Daily**
 (Attendance, Bathroom) · **Teacher Tools** (Create Groups, Timer, Noise
-Meter, Name Wheel) · **Games** (Family Feud, Jeopardy, Leaderboard) · **Planning** (Lesson Plans, Seating) · **System**
+Meter, Name Wheel) · **Games** (Family Feud, Jeopardy, BoardPal, Leaderboard) · **Planning** (Lesson Plans, Seating, StagePal) · **System**
 (Schedule, Rosters, Admin). The brand at the left is the link to the hub. The active
 screen gets `aria-current="page"` (pink fill). The nav bar also carries
 the live readouts — clock, date, SCHED, NOW period + countdown — and the
@@ -39,9 +39,11 @@ full-screen toggle. There is no sidebar; every page uses the full width.
 | Name Wheel | `wheel.html` | Cold-calling: spin a wheel of the period's present students, big name in the middle, no-repeats mode, saved pick lists per period ("Board work · 12 of 28 picked", kept until reset), full screen window + mini window. In halloween the wheel is a cauldron (names float in the brew as bubbles; the winner's bubble rises and pops), in pink a bubble tea cup (a boba pearl per student; the cup shakes, the pearls swirl, and the winner's pearl, its name on it, travels up the straw and comes to the front of the screen as a big disc with the name readable across the room), in thanksgiving a farmer choosing a turkey (the scene fills the width, controls in one row under it: the farm on the left two thirds, a turkey per student, its first name on it, penned in a fenced yard in a still sunset farm with a painted "<display name>'s Turkey Farm" sign; the farmer (each teacher picks how they look: Settings → Your farmer…, a hijab among the options) walks the flock, inspects a couple and shakes his head while the rest duck and one sneaks off, then points at one, which freezes mid-gobble; he lobs it into the hopper at the top of a production line down the right third (as it drops in, the name comes up large over the farm and stays up): an oven (out comes a golden roast turkey, steaming), an S of conveyor belt down through a packer (white foam tray, clear film) and a labeller (a small name label) onto a grocery shelf at the bottom; with No repeats the shelf fills a slot per student from the top shelf down, the count on its base, until SOLD OUT drops and "Let them out" bursts the packages and sends the turkeys back into the pen); in winter Santa's sleigh on a snowy hilltop at night (a heaped pile of wrapped presents fills the left and centre, a name on each gift tag; Santa sits in his sleigh on the right, reins in hand, reindeer hitched, a big open sack beside him; he leans out and rummages through the pile, lifting one and putting it back, grabs the winner and holds it up as the name comes up large, then tosses it over his shoulder into the sack; the pile shrinks and the load in the sleigh grows, "7 / 28" on its side, and when everyone's picked the reindeer take off; "Let them out" dumps the load back into a fresh pile; absentees are on a "Not here today" notice staked in the snow). **In winter the teacher chooses the picker** (a small select in the Options group, saved per teacher): Santa's sleigh (above, the default) or a **sled race** (every student on their own sled at the top of a long snowy hill, the name on the sled's side; a whistle, a race down past pines and snowmen with bumps, air and bumps between sleds, the winner across the finish line, their name up large with snow and confetti, a couple of others wiping out; the winner goes into a warm lodge at the side that fills as the class is called, "Let them out" sends them back up). The race has two more selects, saved per teacher: **Short race** (that straight run, ~6s) or **Long race** (~19s, a winding course: bends, a valley, a big jump, a pine tunnel, a final sprint, with the lead changing hands, filmed in shots it cuts between: wide at the gate, side tracking, over the leader's shoulder, tight on two sleds battling, low in the snow at the jump, head-on at the finish), and **1 winner … 6 places** (the places cross one at a time, each announced with its name, then a numbered results panel; every place is marked picked). **Built to be followed**: while they race each sled carries an upright name badge above it (nudged apart so none overlap), the sleds hold lanes spread down the track, the camera moves gently, the background steps back, and a live leaderboard down the left lists everyone in running order |
 | Family Feud | `showdown.html` | A survey game for two teams (its own look, not the TV show's): "We asked 100 students…" over a board of up to 8 numbered slots that flip to the answer and its points with a ding; strikes (up to three, a buzzer, big X's across the screen); the round's pot, given to either team; previous / next question; reset. Teams are just names, or the class split in two from a period's roster in one click. Each teacher's own named question sets (one per unit), set up by pasting a whole game as text (points optional: filled in for you, an AI prompt a click away), then a short list where one question opens at a time; autosaved. It opens on a game-show **start screen** (the title, the sets as cards, the teams, a big Start game, or Resume game when one is in progress); everything else before the game is in one full-screen **Game setup** hub (Questions, Get questions with AI, Teams, How to play). Full screen window + mini window. **Two screens**: with the full screen window open on the projector, the laptop shows the host view (every answer and its points as buttons, the pot, strikes, teams, every control) |
 | Jeopardy | `quiz.html` | A category-and-value quiz game for 2–4 teams (its own look, not the TV show's): up to 6 categories × 5 clues (100–500, Round 2 doubles them); a clue grows out of its cell to fill the board, Space shows the answer, + / − the value per team (scores can go negative), the cell goes dark, back to the board; hidden doubles with a wager first. Teams are names, or the class split from a period's roster. Each teacher's saved boards (one per unit), set up by pasting a whole board as text, with a copyable AI prompt, or clue by clue; autosaved, Duplicate. The same start screen and **Game setup** hub as Family Feud (Boards, Get a board with AI, Teams, How to play). Full screen window + mini window. **Two screens**: with the full screen window open on the projector, the laptop shows the host view (every clue with its answer, the open clue's controls, the scores) |
+| BoardPal | `board.html` | A board game for 2–6 teams that looks like a real one on a table: a tilted 3D board on wood, a snaking path of 20 / 30 / 40 slab tiles from START to FINISH with a prop standing on each special space, a pawn per team, a 3D dice. **No turn order**: each team has a card with its own **Roll** button (and −1 / +1), and the teacher clicks whichever team earned the roll; the dice tumbles, the pawn hops that many spaces, and a space that does something (question: right +2, wrong −1 · bonus +1–3 · setback −1–3 · lose a turn = that team's Roll is off until another team rolls · swap with a team the teacher picks) slides a card up with its button. Undo, Reduce effects. It opens on **setup** (saved boards, name, length, teams + colours, an optional Jeopardy board or Family Feud set for the question spaces, a tilted preview with Regenerate, Load sample board). Full screen window + mini window, mirrored from the main tab, animations included |
 | Leaderboard | `leaderboard.html` | A standalone scorekeeper for anything in the room (a game, a competition), **not fed by Family Feud or Jeopardy**. Saved, named scoreboards of teams (any number, students pulled from a period's roster into them) or students (a period's roster, or typed names), kept across days. It opens on a **home screen** (the title, the scoreboards as cards, the picked one's top three, **Keep score**, Projector window, Edit); keeping score is a big row per entry (rank, name, score, −1 +1 +5 +10, any amount, Edit), scores can go negative, Undo, every change saves itself; sorted by score or kept in entry order; Reset scores keeps the names. Full screen and the **projector window** (two screens, like the games) show just the standings. Its own purple and crimson look |
 | Noise Meter | `noise.html` | Room volume from the laptop mic: big green/amber/red meter, three zones with activity presets, "Too loud" hold + chime, pop-out for the projector. Mic only while you hold it on |
 | Seating | `seating.html` | Room builder + seat assignment |
+| StagePal | `stagepal.html` | Running a class performance of a play: a sign-up tracker (casting per period from the rosters, co-cast, cut roles, warnings) and Perform mode (a painted backdrop, the scene title and that period's cast as a playbill, on the projector). See StagePal under the Design rules |
 | Bathroom | `bathroom.html` | Bathroom tracker: tap a card to sign out (quick tap or timer); per-student pass checkboxes, red flag past the limit. One centred control island (period · mode · search · gear) over a scrolling student grid, with **Out now** (live timers + End timer) and **Log** (the day's trips + a day switcher; its History button opens the quarter review — counts, CSV, print) as two fixed-height panels underneath |
 | Rosters | `roster.html` | Setup: periods + students |
 | Schedule | `schedule.html` | Setup: bell-schedule overrides + reference |
@@ -86,6 +88,15 @@ full-screen toggle. There is no sidebar; every page uses the full width.
 | `showdown.html` | Family Feud screen: `#sd-stage` (the board, built by `showdown.js`), `#sd-host` (the host view, shown instead of the board while hosting), `#sd-start` (the start screen, over both until Start), the `.sd-controls` row (only what's used while playing; see "Game setup" under Family Feud), and two dialogs: `#sd-setup` (the Game setup hub, Teams included) and `#sd-editor` (see "Game editors" under Family Feud). Loads `formula.js` (the team split) and `showdown.js` |
 | `showdown.js` | The whole game, in all three windows (see Family Feud under the Design rules) |
 | `leaderboard.html` / `leaderboard.js` | The Leaderboard (see Leaderboard under the Design rules): `.leaderboard-page[data-view="home|score"]` (the `.lb-home` home screen, the `.lb-head` + `.lb-score` rows, the full-screen `.lb-show`) and two dialogs, `#lb-setup` (new / edit a scoreboard) and `#lb-entry` (one entry). Loads `shared.js`, `schedule.js`, `nav.js`, `leaderboard.js` |
+| `board.html` / `board.js` | BoardPal (see BoardPal under the Design rules): `main.board-page[data-view="setup|play"]` (`#bp-setup`, the `#bp-stage` board + turn panel built by `board.js`, the `.bp-controls` row). Loads `shared.js`, `schedule.js`, `nav.js`, `board.js` |
+| `board-popout.html` | BoardPal's full screen window (`body.bp-popout`: the board, tokens, dice and whose turn, no controls), and at `?mini=1` the mini window (`body.bp-mini`: the turn panel only). Read-only, fed over `BroadcastChannel('teacherpal-boardgame')`; a question's answer is sent only once the host shows it; the full screen window says "here" every 2s; loads only `board.js` |
+| `stagepal.html` / `stagepal.js` | StagePal: `main.stage-page[data-view="track|perform"]` — `#sp-track` (head, per-period progress, `#sp-side` + `#sp-main`), `#sp-perform` (the `#sp-stage` preview + `.sp-host` controls), the `#sp-strip` scene strip and its dialogs (new production, scene, not cast yet). Loads `shared.js`, `schedule.js`, `nav.js`, `stagepal-plays.js`, `stagepal-backdrops.js`, `stagepal-scripts.js`, `stagepal.js` |
+| `stagepal-plays.js` | `STAGE_PLAYS`: the built-in plays (Romeo and Juliet: 24 scenes; Macbeth: 28), each scene `{ act, scene, location, backdrop, roles: [] }`. Copied into the teacher's own rows when a production is made; never written |
+| `stagepal-scripts.js` | `STAGE_SCRIPTS`: the full public-domain text of Romeo and Juliet and Macbeth (the Moby / MIT Shakespeare edition; generated, ~256 kB), `[playKey]['act.scene'] = [[speaker, 'line\nline…'] | ['', 'stage direction'], …]` (a prologue is scene 0, "Chorus"). Identical for every teacher, so it is a data file and never in Supabase. Loaded by `stagepal.html` only (the pop-out is sent the speech to show). A custom play has no entry |
+| `stagepal-backdrops.js` | `BACKDROPS` (`street`, `hall`, `orchard`, `cell`, `chamber`, `apothecary`, `tomb`, `heath`, `blank`, in arrow order), `backdropSvg(id)` (a seeded inline-SVG storybook scene, 1600×900 sliced), `backdropName(id)`. Loaded by both StagePal pages |
+| `stagepal-popout.html` | StagePal's full screen window (`body.sp-popout`) and, at `?mini=1`, the mini window: the stage only, fed over `BroadcastChannel('teacherpal-stagepal')`, says "here" every 2s; never a host control. Loads only `stagepal-backdrops.js` + `stagepal.js` |
+| `migration-stagepal.sql` | One-off migration for StagePal: `productions`, `scenes`, `roles`, `castings` with the four owner policies each; ends with a check and `notify pgrst`. **Until it is run** the page says to run it and nothing can be made. Safe to re-run |
+| `migration-board-game.sql` | One-off migration for BoardPal: `board_games` with the four owner policies. **Until it is run the game plays the built-in sample board** (`SAMPLE` in board.js) and nothing can be made or saved. Safe to re-run; ends with a check and `notify pgrst` |
 | `leaderboard-popout.html` | The Leaderboard's projector window (`body.lb-popout`): just the standings, fed over `BroadcastChannel('teacherpal-scoreboard')`, read-only, says "here" every 2s; F or a double-click toggles full screen. Loads only `leaderboard.js` (no shared.js, no Supabase) |
 | `migration-scoreboards.sql` | One-off migration for the Leaderboard: `scoreboards` with the four owner policies (replaces the old game-fed `migration-leaderboard.sql`, deleted; its three tables have commented-out `drop table`s here). **Until it is run** the Leaderboard says to run it and can't create a scoreboard. Re-run it after the presets change for `buttons` + `start_score` (without them scoreboards still save; custom buttons and starting scores just aren't kept). Safe to re-run; ends with a check |
 | `quiz.html` | Jeopardy screen: `#qb-stage` (the board, the teams and the clue, built by `quiz.js`), `#qb-host` (the host view, shown instead of the stage while hosting), `#qb-start` (the start screen), the `.qb-controls` row (Game setup, Round 1 / Round 2 ×2, Undo, Reset game, then the icons: host view, sound, the two windows, full screen) and two dialogs: `#qb-setup` (the Game setup hub) and `#qb-editor` (it borrows Family Feud's `.sd-dialog` classes). Loads `formula.js` (the team split) and `quiz.js` |
@@ -610,6 +621,21 @@ browser (`teacherpal.showdown.game`).
 The game (teams, scores, which clues are used) is not stored: it lives in
 this browser (`teacherpal.quiz.game`).
 
+### `board_games` — BoardPal's saved boards, per teacher
+| column       | type        | notes |
+|--------------|-------------|-------|
+| `id`         | uuid        | PK |
+| `name`       | text        | 1–80 chars |
+| `length`     | integer     | 20 (Short) \| 30 (Standard) \| 40 (Long) (check constraint) |
+| `spaces`     | jsonb       | one per space, in order (index 0 = space 1, the last = FINISH): `[{ t: 'normal' \| 'question' \| 'bonus' \| 'setback' \| 'skip' \| 'swap', n?: 1–3 }]` (`n` on bonus / setback); ≤ 40 |
+| `teams`      | jsonb       | 2–6: `[{ name, color }]`, `color` an id from `COLORS` in board.js |
+| `question_source` | jsonb  | null = none, `{ kind: 'sample' }`, `{ kind: 'quiz', id }` (a `quiz_boards` row) or `{ kind: 'feud', id }` (a `survey_sets` row). No FK: a deleted set reads as no questions |
+| `sort_order` | integer     | order in the board list |
+| `created_at` / `updated_at` | timestamptz | |
+
+The game (token positions, whose turn) is not stored: it lives in this
+browser (`teacherpal.boardgame.game`).
+
 ### `scoreboards` — the Leaderboard's saved scoreboards, per teacher
 | column       | type        | notes |
 |--------------|-------------|-------|
@@ -626,6 +652,16 @@ this browser (`teacherpal.quiz.game`).
 Nothing reads Family Feud or Jeopardy. The previous Leaderboard's
 `game_results`, `leaderboard_adjustments` and `leaderboard_settings` are no
 longer used (dropping them is in `migration-scoreboards.sql`, commented out).
+
+### StagePal — `productions`, `scenes`, `roles`, `castings`
+| table | columns |
+|-------|---------|
+| `productions` | `id`, `name` (1–80), `play_key` (`romeo-juliet` \| `macbeth` \| `custom`), `period_ids` (jsonb array of period ids the production covers, 1–20; **null = every period taught**), `sort_order`, `created_at`, `updated_at` |
+| `scenes` | `id`, `production_id` (cascade), `act` 1–20, `scene` 0–40, `location`, `backdrop` (a `BACKDROPS` id), `performed` jsonb `{ periodId: iso }`, `sort_order` (= act×100 + scene), `created_at` |
+| `roles` | `id`, `production_id`, `scene_id` (cascade), `name` (1–60), `cut` boolean (skipped in this scene, every period), `sort_order` |
+| `castings` | `id`, `production_id`, `role_id` (cascade), `period_id` → periods (cascade), `student_id` → students (cascade, **nullable**), `name` (1–80, a typed name for someone not on the roster); **exactly one of student_id / name** (check `castings_who`); **UNIQUE (role_id, period_id, student_id)** and, for typed names, UNIQUE (role_id, period_id, lower(name)); two rows on one role/period = co-cast |
+
+Upsert is `POST /castings?on_conflict=role_id,period_id,student_id`. A built-in play is **copied** into these rows, so a teacher can edit, add or cut characters freely.
 
 ### `schedule_overrides` — dates that don't follow the weekday default
 | column        | type        | notes |
@@ -672,6 +708,21 @@ Refreshes the access token 60s before expiry, and on any 401 tries a refresh
 once then retries; a failed refresh clears the session and redirects to
 `login.html`.
 
+**Database errors come in three kinds, and pages must tell them apart**:
+- **No answer** (the fetch itself failed: offline, DNS, a paused project; also
+  a bare 502 / 503 / 504 from the gateway): `isNetworkError(err)`. `sbFetch`
+  throws these with the message `DB_UNREACHABLE` ("Can't reach the database
+  right now. Check your internet connection and try again.").
+- **Supabase answered that the table isn't there**: `isMissingTableError(err)`,
+  true only for `err.pgCode` `PGRST205` (PostgREST) or `42P01` (Postgres).
+  **This is the only case that may say "run migration-x.sql".** A missing
+  RPC is `err.pgCode === 'PGRST202'`.
+- Anything else: the error's own message (`err.status`, `err.pgCode`).
+
+`dbProblem(err, 'migration-x.sql')` returns the right sentence for all three;
+use it (or the two predicates) wherever a load can fail. Never match on the
+message text, and never show a migration hint from a bare `catch`.
+
 Auth:
 - `signIn(email, password)` → stores session; `signOut()` → clears storage,
   POSTs `/auth/v1/logout`, redirects to login.
@@ -710,7 +761,9 @@ sends it):
 - Lesson attachments (bucket `LESSON_BUCKET` = `'lesson-files'`, `LESSON_FILE_MAX` 50 MB): `getLessonAttachments(target, date)`, `getLessonAttachmentsRange(from, to)` (calendar counts), `getAllLessonAttachments()` (search); `uploadLessonFile(target, date, file, { onProgress, sortOrder })` (XHR so it can report progress; uploads the object, then the row, and removes the object again if the row fails); `addLessonLink(target, date, { url, name, sortOrder })`; `copyLessonAttachments(rows, target, date)` (new rows, same objects); `deleteLessonAttachment(row)`; `lessonFileUrl(row, { download })` → a signed URL (`download: true` saves it under its original name). Every Storage call goes through `storageCall()`, which refreshes the token once on a 401 / "jwt" error exactly like `sb()`.
 - Family Feud: `getSurveySets()`, `createSurveySet({ name, questions, sortOrder })`, `updateSurveySet(id, { name?, questions?, sortOrder? })`, `deleteSurveySet(id)`; `getSurveyQuestions()` only reads the legacy bank (the fallback before `migration-feud-sets.sql`)
 - Jeopardy: `getQuizBoards()`, `createQuizBoard({ name, categories, sortOrder })`, `updateQuizBoard(id, { name?, categories?, sortOrder? })`, `deleteQuizBoard(id)`
+- BoardPal: `getBoardGames()`, `createBoardGame({ name, length, spaces, teams, source, sortOrder })`, `updateBoardGame(id, { name?, length?, spaces?, teams?, source? })` (`source` is the `question_source` column; stamps `updated_at`), `deleteBoardGame(id)`
 - Leaderboard: `getScoreboards()` (newest first), `createScoreboard({ name, kind, entries, sortMode, periodId, buttons, startScore })`, `updateScoreboard(id, { name?, entries?, sortMode?, periodId?, buttons?, startScore? })` (stamps `updated_at`; if the second part of the migration hasn't run, the first save that meets the missing columns retries without them and later saves leave them out, `scoreboardExtrasSaved()`), `deleteScoreboard(id)`
+- StagePal: `getProductions()`, `createProduction({ name, playKey, sortOrder, periodIds })`, `updateProduction(id, { name?, periodIds? })` (`renameProduction` wraps it; if `period_ids` isn't on the table yet the write is retried without it and `productionPeriodsSaved()` turns false), `deleteProduction(id)` (everything cascades), `getProductionData(productionId)` → `{ scenes, roles, castings }`, `createStageScenes(productionId, rows)`, `updateStageScene(id, { act?, scene?, location?, backdrop?, performed?, sort_order? })`, `deleteStageScene(id)`, `createStageRoles(productionId, rows)`, `updateStageRole(id, { name?, cut?, sort_order? })`, `deleteStageRole(id)`, `addCasting(productionId, roleId, periodId, studentId)` (upsert), `addCastingName(productionId, roleId, periodId, name)` (someone not on the roster), `removeCasting(id)`
 - Pick lists (Name Wheel): `getPickLists(periodId)`, `createPickList(periodId, name, sortOrder)`, `renamePickList(id, name)`, `deletePickList(id)` (its picks cascade); `getPickListPicks(listId)` → `[{ student_id, picked_at, manual }]` oldest first, `addPickListPick(listId, studentId, { manual, at })` (upsert: picking again moves the date), `removePickListPick(listId, studentId)`, `clearPickListPicks(listId)` (Reset)
 - `getBathroomLog(periodId, date)`, `getBathroomHistory(periodId)` (all dates, newest first, ≤2000), `getBathroomQuarter(quarter, from, to)` (every period: trips dated in `[from, to]`, either end `null` = open, plus that quarter's manual tallies; paged), `bathroomSignOut(periodId, studentId, date)` → row, `bathroomSignIn(id)` → row, `deleteBathroomTrip(id)`, `setManualTally(periodId, studentId, quarter, count)` (read-then-write because the uniqueness is a partial index; count 0 deletes)
 - `getScheduleOverrides()` → rows ordered by date; `saveScheduleOverride({ date, schedule, finals_pair, note })` (upsert on `date,owner_id`; `finals_pair` is nulled unless `schedule === 'finals'`); `deleteScheduleOverride(id)`
@@ -1343,7 +1396,7 @@ All styling lives in `style.css`; pages carry almost no inline styling.
     are `flex: 1` and the panel rows stretch, so the five rows share the
     height (no empty band under System). Sections
     in order: **Daily** (Attendance, Bathroom), **Teacher tools**
-    (Create Groups, Timer, Noise Meter, Name Wheel), **Games** (Family Feud, Jeopardy, Leaderboard), **Planning** (Lesson Plans, Seating), **System**
+    (Create Groups, Timer, Noise Meter, Name Wheel), **Games** (Family Feud, Jeopardy, BoardPal, Leaderboard), **Planning** (Lesson Plans, Seating, StagePal), **System**
     (Schedule, Rosters — both `.setup` dashed + quieter). Adding a tool
     means one `<a class="hud-panel">` inside the right `<section>`; no
     CSS grid template to reflow. Each panel is only a thin-line SVG icon
@@ -1475,6 +1528,8 @@ All styling lives in `style.css`; pages carry almost no inline styling.
     `migration-lesson-attachments.sql` and the rest of the editor still
     works. `onChange` / `onAttachments` keep the calendar and the search
     index current.
+  - **The way back out is a breadcrumb** (`nav.js`, `nav.crumbs` in the brand's grid area; styles next to `.topnav .hud-brand`): on every tool page the bar starts "◆ TeacherPal / Games / BoardPal", each part a link: the mark and wordmark to the hub (`title="Back to hub"`, a hover fill and a filled mark, so it reads as a link), the section to `index.html#<section id>` (the hub's sections carry those ids; `:target` tints the title), the tool to its own page (its first screen). Built from `NAV_SECTIONS`, so a new screen gets it for free. The hub shows the wordmark alone. With crumbs (`.topnav.has-crumbs`) the DATE readout goes under 1560px and SCHED under 1320px to make room; the wordmark no longer collapses to its mark; under 700px only "TeacherPal / <tool>" stays. In full screen the crumbs hide (the class is looking), unless Nav is on. **Never in a projector window**: the pop-outs have no top bar and don't load nav.js.
+  - **Esc on a tool's main screen goes back to the hub** (`wireEscapeHome()` in nav.js, a capture-phase listener on `window`, pages in `NAV_ITEMS` only). It stays out of the way when Esc has another job: a `<dialog>`, `<details>` or menu is open, a field has focus, full screen is on (Esc leaves that), or the page's own handler called `preventDefault()`. **A page speaks for itself with `window.tpLeave = () => false | 'question' | null`**: `false` = I'm using Esc, stay (an open clue, a selection, edit mode, Perform, keeping score); a string = ask that with `confirm()` first (a game in progress on Family Feud / Jeopardy / BoardPal, a running timer, the noise meter listening, a save still in flight); `null` = go. Unsaved edits on the autosaving pages are covered by their own `beforeunload` warnings. A new page with its own Esc states must set `tpLeave`. Seating returns `false` always when embedded in the setup wizard.
   - **The nav is five grouped dropdowns**, defined by `NAV_SECTIONS` in
     `nav.js` (Daily · Teacher Tools · Games · Planning · System — the hub's own
     sections). Add a screen to the right section there and every page's nav
@@ -3920,6 +3975,168 @@ All styling lives in `style.css`; pages carry almost no inline styling.
     and the window buttons; under 900px the page scrolls. Reduced
     motion: the clue fades in instead of zooming, no Double bounce. Reduce
     effects: no Double bounce, no gold glow on the leader.
+- **BoardPal** (`board.html` + `board-popout.html` + `board.js`, the
+  `board_games` table, `migration-board-game.sql`), a board game for 2–6
+  teams, in **Games** after Jeopardy.
+  - **Its own look, the same in every theme: a real board game on a table**
+    (the "BoardPal" block in `style.css`, before Reduce effects; `--bp-*`
+    tokens, which also re-point the shared tokens inside `.board-page`,
+    `body.bp-popout` and the page's top bar). A warm wooden table (layered
+    CSS gradients, no images), a cream cardboard board with an inset border
+    rule and a contact shadow, ink `#1F1B3D` outlines and text, **Fredoka**
+    (loaded by the page and its window). `body.bp-popout` is in the themes'
+    pop-out exclusion lists.
+  - **The world is one tilted object**: `.bp-table` > `.bp-tilt`
+    (`perspective(1400px) rotateX(22deg) rotateZ(-2deg)`, `--bp-rx` /
+    `--bp-rz`, the same numbers as `RX` / `RZ` in board.js) > `.bp-board`
+    (the shake / bounce target) > `.bp-area`, which holds `svg.bp-road` (the
+    painted path under the tiles, a band with dashed centre markings, drawn
+    from the tiles' centres), `.bp-tiles` (the grid), `.bp-dim` (an
+    opacity overlay that quiets the board while a card is up) and
+    `.bp-layer` (props, pawns, shadows, the ring: all placed with
+    transforms). `makeView()` / `viewBuild()` / `viewLayout()` /
+    `placeView()` build it; the stage has one view and the setup preview
+    another (the same board, small, swaying a few degrees).
+  - **Tiles are slabs**: `.bp-tile` is the side colour, `.bp-top` the face
+    (number, START / FINISH word), `--sh` the side's height (10–14px).
+    Fills: question `#5AA9FF`, bonus `#3DDC84`, setback `#FF5A5A`, swap
+    `#C58BFF`, lose a turn ink, START checkered, FINISH `#FFD23F`.
+  - **Props stand on their tile** (`propHtml()`, `.bp-stand`: counter-rotated
+    by the board's angles so they face the viewer): a bobbing, turning
+    question gem; a green arrow-up sign on a post with its number; a red
+    arrow-down sign; a tilted stop sign; two arrows chasing round a disc; a
+    flag on a pole with a waving cloth. Transform-only CSS keyframes, paused
+    while the dice rolls (`.bp-stage.rolling`).
+  - **Pawns** (`.bp-pawn` > `.bp-pawn-in`: base, body, head, the team's
+    letter) stand upright the same way, each with a flat shadow in the
+    board's plane. Pawns sharing a space fan out (`slotAt()`: one row up to
+    three, two staggered rows past that).
+  - **A board** = `{ id, name, length, spaces, teams, source }`
+    (`cleanBoard()`). Tiles are START (position 0) then 1..N; N is FINISH,
+    on a grid of `COLS` (20 → 7, 30 → 8, 40 → 7) across, odd rows reversed,
+    so the path snakes. **`generateSpaces(N)`** deals the types: about 22%
+    questions, 13% bonus, 10% setback, 6% lose a turn, 4% swap (at least
+    one), the rest normal; spaces 1–2 and FINISH are normal; no two of the
+    same kind, and no setback / lose-a-turn pair, side by side.
+  - **Setup** (`data-view="setup"`, where the page always opens): the saved
+    boards as cards with **+ New board** and **Load sample board** (saves an
+    editable copy of `SAMPLE`); the open board: name, Short / Standard /
+    Long, a row per team (a real pawn that takes the colour at once, name,
+    the eight `COLORS` swatches, ×; 2–6), **Questions** (No questions, Sample
+    questions, the teacher's Jeopardy boards, their Family Feud sets), the
+    tilted preview with Regenerate and a count per type. Every change saves
+    itself 600ms later. Footer: Delete board, then **Start game**
+    (`.bp-btn-arcade`: a visible bottom edge that compresses when pressed),
+    or **Resume game** + Start over when this board has a game in progress
+    (`st.boardId` and `st.sig` match).
+  - **The sample**: `SAMPLE` in board.js (Standard, four teams, a fixed
+    layout, `SAMPLE_QS`). With no saved boards, or before the migration, it
+    is the one board listed, read-only and playable at once.
+  - **No turn order: the teacher decides who rolls, every time.** (They ask
+    their own question out loud; the team that gets it right rolls.) The
+    side panel (`.bp-side`) is the dice in its tray, a line saying what
+    just happened, and **a card per team** (`.bp-team`: its pawn, name,
+    "Space 12", **−1 / +1**, and its own **Roll** button in the team's
+    colour; main tab only). Don't bring back a rotation, a "whose turn"
+    panel, Skip turn or a clickable dice.
+    - **Roll** (`roll(k)`): draws 1–6 with `crypto.getRandomValues`, writes
+      the final position at once and an `anim`. `st.turn` is only "the team
+      that rolled last" (the dice wears its colour; null before the first
+      roll).
+    - **Every Roll button is disabled while `st.phase !== 'roll'`**: from
+      the click until the pawn has landed and its space is resolved (the
+      card answered, its own move done). `advance()` just goes back to
+      `'roll'`.
+    - **Landing** (`land()`): a space that does something sets `st.card`
+      and a card slides up from the bottom of the table (the space's prop
+      large, what it does in plain words, its button; main tab only):
+      **Question** (drawn without repeats from the attached set; Correct =
+      forward 2, Wrong = back 1; **with no set the space does nothing**:
+      questions are optional), **Bonus / Setback** (OK), **Lose a turn**,
+      **Swap** (a button per other team, or No swap). Effects don't chain.
+      While a card is up its pawn has a pulsing ring and the board dims.
+    - **Lose a turn** = `st.skip[k]`: that team's Roll is greyed with a
+      small stop icon (the projector shows a "Lost a turn" pill) **until
+      any other team is rolled for** (`roll()` clears everyone else's
+      flag).
+    - Reaching FINISH any way wins. **−1 / +1** (`nudge()`) move a team one
+      space with no dice and no space effect; **Undo** (Ctrl+Z) steps back
+      through everything. Space / Enter press a card's OK.
+  - **Motion** (Web Animations API, `run()`; **transform and opacity only**,
+    no filters, no animated shadows; `will-change` only while something
+    moves; the block sets `transition: none` on everything but `.bp-dim`).
+    Every element's final transform is written first, so skipping the
+    animation is always correct. From `st.anim`, played by every window
+    from its timestamps (`syncAnim()`):
+    - a roll: the cube tumbles and lands at `DICE_HIT` 820 (overshoot, one
+      bounce, the board dips), settled by `ROLL_MS` 1000, `HOLD_MS` 450;
+      nothing else moves meanwhile;
+    - forward: a hop per space, `STEP_MS` 260 (an arc, a forward tip, a
+      squash; the tile presses 3px; the shadow shrinks at the top; a thump);
+    - backward: the pawn faces back and slides low, `SLIDE_MS` 200 a space,
+      a dust puff and a red flash on each tile it leaves, a board shake;
+    - `kind: 'swap'`: both pawns arc past each other with a spin, 600ms;
+    - `kind: 'slump'`: the pawn slumps and a stop sign pops over it;
+    - `kind: 'glide'`: a fix by hand, Undo, New game;
+    - winning (`paintWin()`, `st.wonAt`): the pawn leaps, the flag waves
+      hard, 40 confetti pieces in the team's colours, a banner slides down
+      with the name and New game, the other pawns turn to face the winner.
+  - **Reduce effects** (`#bp-fx`, a switch in the controls;
+    `teacherpal.boardgame.fx` = `full` | `reduced`): `calm` in board.js,
+    `.calm` on `.board-page`. Every state change still happens; motion
+    becomes instant position swaps and simple fades, and the CSS loops stop.
+    Until the switch is touched it follows `prefers-reduced-motion` and the
+    app-wide Reduce effects. The main tab sends `calm` with the state, so
+    the other windows follow it.
+  - **State** lives in the main tab: `localStorage
+    ['teacherpal.boardgame.game']` = `{ boardId, sig, pos, skip, turn, phase:
+    'roll' | 'moving' | 'card' | 'won', die, card, anim, after, note, qUsed,
+    winner, wonAt }`. A reload mid-move finishes the move (`resume()`).
+    Nothing is saved until the boards have loaded (`listLoaded`).
+  - **Windows**: the main tab is the only writer and broadcasts `{ type:
+    'state', calm, st, board }` on `BroadcastChannel('teacherpal-boardgame')`
+    on every change; **the other windows keep no game of their own** and
+    draw only that (`render()`, the same function, animations included).
+    The full screen window shows the table and the side panel without
+    buttons; the mini window (Picture-in-Picture, `?mini=1`) the side panel
+    only. **Host**: a question's answer shows on its card while hosting;
+    `redacted()` blanks it in what is broadcast until **Show answer to the
+    class** sets `card.shown`. Sounds (Web Audio) play only in the main
+    tab; mute is `teacherpal.boardgame.muted`.
+  - **Testing**: a window that isn't in front doesn't run animations, so
+    bring the tab to the front before checking a mid-move frame.
+  - **Before `migration-board-game.sql`**: a status line says to run it,
+    New / Load sample are disabled and the sample board plays.
+- **StagePal** (`stagepal.html` + `stagepal-popout.html` + `stagepal.js`, `stagepal-plays.js`, `stagepal-backdrops.js`; `migration-stagepal.sql`). A class performance of a play: every scene, every period.
+  - **Its own look, a playbill, the same in every theme** (like the Leaderboard; the "StagePal" block in `style.css`, `--sp-*` tokens, which also re-point the shared tokens inside `.stage-page`, `dialog.sp-dialog` and the page's top bar, fonts included). Deep aubergine ground `#1A1220`, panels `#241A2E`, cream text `#F5EFE4`, muted `#A898AE` (6.1:1). Headings in **Playfair Display**, everything else **DM Sans** (both loaded by the page); no Orbitron / Rajdhani / mono on it. Flat: no glows, gradients or neon edges. **Gold `#C9A14A` is only** the one primary button (Perform; Create / Save in a dialog), the selected thing (period tab underline, the open scene's left edge, a picked student's check), the act headings and the scene's kicker. **Crimson `#8B2635`** is a fill only (the performed check, cream on it); as text (warnings, "not yet cast") it is `--sp-crimson-ink` `#E58E98` (6.8:1). Buttons are `sp-btn` (outlined), `sp-btn-gold`, `sp-textbtn` (a quiet link); don't use the app's `.btn` in the tracker.
+  - **Order of importance**: the scene title (Playfair, up to 3.3rem), the cast list, the period tabs, then everything else (small, muted).
+  - **A production covers the periods it names** (`productions.period_ids`; Romeo and Juliet for the English 9 periods only). `allPeriods` is every taught period; `periods` is the open production's (`usePeriods()`, run when a production loads or its settings change; null, or none of its periods left on the roster = all). Everything reads `periods`, so the tabs, By student, the Cast list (and Print every period), the Perform picker and its period toggles, and "not yet cast" all follow it. Chosen in **the production dialog** (`#sp-new-dialog`, `openProdDialog()`): a poster click opens it with the name filled in and a checkbox per taught period, plus "English 9 only / ERWC 11 only / All" quick links when there is more than one course; ⋯ → **Settings…** opens the same dialog to rename it and change its periods. All ticked is stored as null. Casting for a period taken off stays in the table and comes back if the period is added again. Re-run `migration-stagepal.sql` for the column (`add column if not exists`); until then the choice lasts for the visit and a status line says so.
+  - **One period at a time.** The head is one row: the production select (serif italic, borderless) + its ⋯ menu (New production…, Settings…, Add a scene…, Delete) · **period tabs** (`#sp-tabs`, "P1 P2 P3 P5 P6", the taught periods by bell number; the selected one underlined in gold; the bell's current period, `suggestedPeriod`, has a small dot and is selected on load, else the last one used, `teacherpal.stagepal.period`) · "4 not yet cast" (`#sp-uncast`, small, the selected period only, opens the names; a name opens By student; typed names don't count) · on the right, small: "3 of 24 performed", the save state (only Saving… / Not saved), and By scene / By student / Cast list as text links. `periodId` in stagepal.js drives everything: the scene list, the cast, the picker, By student, the cast list and Perform. There is no all-periods grid, no per-period progress strip and no "roles have nobody" line: don't bring them back.
+  - **The frame** (the "the frame" rules near the end of the StagePal block): the tracker (`.sp-track`) is one centred container, at most 1400px, with equal gutters (`scrollbar-gutter: stable both-edges` keeps them equal); **the page scrolls as one piece** (`.stage-page[data-view="track"]`), nothing scrolls inside the scene. Three bands, each ending in a full-width hairline in muted plum (`--sp-rule` #4A3858): the head (play · period tabs · view links), the strip (acts, then scenes, both centred), the scene (a flat band, not a card; its actions row sits under its own hairline as a footer). Scene cards are all one width (`.sp-scenes` is a grid of `--n` equal columns, at most 11rem each; a long location wraps to two lines), hairline-bordered, gold on the open one. The cast grid is **three columns** (two under 1100px, one under 680px) with a vertical hairline between them (`column-rule`); the boxes have a visible muted border, gold when focused. **Gold is only the open act, the open scene, line counts and Perform** (plus a focused box): the period tab underline is cream and the scene kicker muted.
+  - **Tone** (the "tone" rules after the frame): the head and the strip sit on a darker recessed band (`--sp-well` #150E1C, bled to the window edges with a 100vmax box-shadow + clip-path), a control panel; the scene is a raised lighter card (`--sp-card` #2A1E36, an inner top highlight and a soft drop shadow). Acts: the open one cream, bold, gold underline; the rest dim plum (`--sp-dim`), the dots dimmer still. Scene cards: flat in the well with a thin border; the open one filled lighter (`--sp-card-2`), gold border and number, lifted 2px with a shadow. Cast: 5rem gutters and a brighter column rule (`--sp-rule-2`); an empty role is a dim italic box, a filled one a cream name on a quiet gold left edge, so a cast scene reads differently from an empty one across the room.
+  - **Periods are always stored by name**: `ensurePeriods()` gives a production with none every taught period (and saves it); the dialog saves the ticked ids (never null). A copy is kept in this browser (`teacherpal.stagepal.periods.<id>`, `storedPeriods()`), which is what applies while the `period_ids` column is still missing (the migration not re-run).
+  - **By scene has no sidebar.** Under the head, **the scene strip** (`nav#sp-strip`, `paintStrip()`, By scene only): a row of acts ("ACT I · ACT II …", always Roman numerals, `roman()`, as is every act label: the kicker "Act I, Scene 1", the cast list, the projector title, small tracked caps, the open act in gold; a click opens that act's first scene), and under it that act's scenes in a row (`.sp-sc`: the number "1.1", its location small beneath, a gold underline on the open one, a small crimson check once the selected period has performed it). **← → walk the scenes**, across acts (not while typing, in a dialog, or with the period tabs focused). `#sp-side` now exists only for By student's roster; `paintSide()` hides it in the other views and calls `paintStrip()`.
+  - **The scene panel** (`#sp-main`, the full width of the window; it scrolls inside itself only when taller than the screen): the kicker "Act 1, Scene 1" in gold small caps, the location large in the serif, and **Perform**, the only gold button on the screen. Then **the cast grid** (`ul.sp-cast.sp-cast-grid`, three CSS columns filled down then across; hairlines between rows, no cell boxes). Each entry (`.sp-row`): the character (its line count in gold beneath; the name opens its lines), then the student's box. A cut role is struck through and dimmed, with Restore; Cut is a quiet text button on the row's hover. Under the grid, text links: Read the scene, Mark performed (for the selected period), Edit scene, Add a scene.
+  - **Casting is typing** (no picker dialog, no student panel, no drag and drop: all removed, don't bring them back).
+    - An empty role is a box, `input.sp-in` ("Unassigned"). Typing drops the matching students of the selected period under it (`matchesFor()`, the floating `ul.sp-sug`, fixed-positioned so nothing clips it): names starting with the text first, then a word starting with it, then containing it; each with "no roles yet" / "3 roles", or in crimson "already Sampson". The last row is **Use “<text>”**, a name that isn't on the roster.
+    - **Enter** takes the highlighted match (↑ ↓ move it) and goes to the next role; **Tab** does the same (Shift+Tab goes back), so a scene fills top to bottom from the keyboard. Tab order is box to box: the character button, Cut, × and + are `tabindex="-1"`. Esc empties the box, or puts a name being changed back.
+    - A filled name is a button (`.sp-name-btn`): click it to retype it (emptied + Enter clears it). A small **×** clears it; a small **+** adds a second student to the role (a co-cast, shown joined with &). Both show on the row's hover.
+    - **Already in this scene never blocks**: a quiet crimson line under the box while typing, and "Ava is also Sampson in this scene" under the name afterwards.
+    - State: `edit = { roleId, key, adding, active, input }` (the box being typed in; `key` = the casting being changed, by its page key `_k`, since ids change when a row saves). `commitEdit(input, move)`, `cancelEdit()`, `addCast(roleId, who)` / `removeCast(casting)` (optimistic; a removal waits for a casting still saving). A `who` is `{ student_id }` or `{ name }`; `whoName(c)` / `sameWho(a, b)` are how every view reads a casting.
+    - **A typed name** is a casting with `student_id` null and `name` set (`addCastingName()`). It shows everywhere a cast name does (cast list, playbill, script), but has no role count and isn't in By student. Before `migration-stagepal.sql` is re-run it can't be saved and a status line says so.
+  - **The script** (`stagepal-scripts.js`, found by the production's `play_key` and the scene's `act.scene`; `sceneScript()`; a custom play, or a scene renumbered away from the text, has none and every script view hides). `speakersFor(script, roleName)` maps a role to its speakers: the exact name first ("First Witch", "Capulet"; a parenthesis is a second try, "Peter (Servingman)"), then `ALIAS` (Abram → Abraham, Prince Escalus → Prince, Captain → Sergeant, Servingman → Servant…), then a crowd role takes every numbered one ("Citizens" → First Citizen, "Servingmen" → First / Second Servant). "ALL" speeches belong to nobody. `reindex()` keeps `I.speakers`, `I.lines` (role → lines, from the text's own line breaks) and `I.stuLines` (period|student → lines across the play, cut roles left out).
+    - **Line counts**: a small gold "54 lines" under the character on every role row that speaks (a silent part has none).
+    - **A character's lines** (`openLines()`, `#sp-lines-dialog`): click the character's name (not the rest of the row): just their speeches in the open scene, each under its cue (the speaker before and their last line, or the stage direction).
+    - **Read the scene** (`openRead()`, `#sp-read-dialog`, a link under the cast): the whole scene, stage directions in italics, each speaker's name with the selected period's student beside it.
+  - **By student**: the selected period's roster with role counts on the left ("none" in crimson), and the student's roles scene by scene, or the roles still open in that period.
+  - **Cast list**: the selected period's page on cream paper; Print that period, or Print every period (one page each); plain black-on-white HTML in a hidden iframe.
+  - **The play picker** (`#sp-empty`, `playCards()`; shown only with no production yet, or from ⋯ → New production…, `picking`, with a "← Back to <production>" link; a teacher with a production lands straight on it). A small serif "Put on a play" over **three posters in one row** (`.sp-poster`, 3:4, equal, centred; one column only under 600px): a thin gold rule inset from the edge, a flat three-tone inline-SVG motif in the upper half (`MOTIF`: a balcony arch with a crescent moon, a crown over a dagger, parted curtains on an empty stage), the title in the serif and a gold small-caps line ("A tragedy in five acts · 24 scenes", "Build it from scratch"). Behind them, crimson curtain drapes down both screen edges (`.sp-drape`, hard-stop folds) and one warm radial pool of light. Hover lifts a poster 6px and brightens its frame (200ms); a click lifts it (`.going`, 220ms) before the screen changes; transform and opacity only, none of it under reduced motion. **All plays**, the first item of the production select, returns to the picker (`picking = true`); there, a built-in play the teacher already has a production of says "In production · open it" and opens that production instead of making a second copy (`existingOf()`). ⋯ → New production… opens the picker as `picking = 'new'`, where every poster makes a new one. Otherwise every poster opens the production dialog (name, numbered if taken by `uniqueName()`, and periods; a built-in play with only one taught period is created at once); a built-in play's scenes + roles are copied from `STAGE_PLAYS`, Your own play then opens the scene dialog. Esc on the picker goes back to the open production; Esc in Perform goes back to the tracker. Students come from `getAllStudents()`.
+  - **Perform** asks first **who's performing** (`#sp-perf-dialog`, `askPeriods()`: a checkbox per taught period, the open tab ticked, any number; skipped with one period). Then the page switches to `data-view="perform"`: the stage preview (16:9) over the host controls — Tracker, ‹ scene ›, **a toggle per period** (`#sp-perf-periods`, `.sp-pchip`; change who's on screen without leaving, at least one stays on; `perf.periods`, separate from the tracker's tab), Cast list switch, Mark performed (writes `scenes.performed` for **every** period performing; all done → unmarks them), ‹ backdrop › (saved to the scene after 900ms), the window buttons. Keys: ← → backdrop, Shift+← → scene, C cast list, P performed, S script. Full screen hides the controls (`.no-present`); keys still work.
+  - **The script on the projector** (`#sp-script-toggle`, a switch in the host controls, key S; **off by default**, hidden for a play with no text): the playbill gives way to `.sp-script`, one speech at a time: the speaker's name highlighted (a crimson tag), the student(s) playing them for the periods on stage, any stage direction just before, the lines large, "12 / 104" and "Next: GREGORY". `scriptSteps()` splits a speech longer than 9 lines into pages. While it is on, **← → step speech by speech** (the backdrop keeps its ‹ › buttons); ‹ n / N › buttons do the same; a new scene starts at its first speech. The main tab sends the open step as `view.script` (`{ speaker, who, lines, dir, i, n, cont, more, next }`), so the projector shows only what it is sent.
+  - **Several periods on the playbill**: with one period the view is `{ period, cast: [{ role, names }] }` (the playbill as before); with more it is `{ periods: ['Period 1', …], cast: [{ role, cols: [[names], …] }] }` and `renderStage()` draws `.sp-bill.multi`: the characters down the left, a column per period under its heading, hairlines between rows, type sized from the row count (`--n`). From three periods up, names are first name + last initial. The projector gets the same view over the channel, so it mirrors the host's selection.
+  - **The stage** (`makeStage()` / `renderStage()`, the same in every window, its own look in every theme): backdrop layers that cross-fade in 600ms (a new `.sp-bd` fades in over the old, which is removed), a title cartouche (Cinzel) and a parchment playbill (role · dot leader · student, 1–3 columns by count, co-casts joined with &), all in container units (`cqh`). Cast hidden (`.clean`) = backdrop only. Cut roles are left off; empty ones show —.
+  - **Backdrops** are inline SVG from `stagepal-backdrops.js`; ambient motion is `.sp-a-*` classes, transform and opacity only (drifting clouds and mist, candle flicker, torch/lamp glow, twinkling stars, swaying banners, the heath's lightning). Stopped by reduced motion and Reduce effects (the end of the StagePal block in `style.css`). Opacity attributes on an animated element are overridden by the animation: wrap it in a `<g opacity>`.
+  - **Windows**: the main tab is the only writer and broadcasts `{ type: 'state', view, effects }` on `teacherpal-stagepal`; the full screen window says `here` every 2s (the host shows a green dot). `body.sp-popout` is in the themes' pop-out exclusion lists.
 - **Leaderboard** (`leaderboard.html` + `leaderboard-popout.html` +
   `leaderboard.js`, the `scoreboards` table, `migration-scoreboards.sql`).
   **A standalone scorekeeper** for whatever is happening in the room: a
@@ -4023,13 +4240,40 @@ All styling lives in `style.css`; pages carry almost no inline styling.
       at a time, retried every 4s on failure); `beforeunload` warns while one
       is pending. Coming back to the tab reloads the list unless something
       is pending or a dialog is open (another device's changes show up).
-  - **The standings alone** (`.lb-show`, `paintShow()`, shared by both):
-    the name over every entry as a row of rank · name · score, in the
-    board's order, the top three marked like the score rows. The rows share
-    the height (`--rows`, in 1–4 columns by count: ≤ 7 one, ≤ 16 two,
-    ≤ 30 three), each at most 9rem tall, the type sized from the row
-    (container units), so a class of 30 still fits one screen. Changes bump
-    the score and re-sorts slide (FLIP).
+  - **The standings alone** (`.lb-show`, `paintShow()`, shared by full
+    screen and the projector window; the "standings, alive" rules in the
+    Leaderboard block). Both windows draw from the same state and animate
+    from the difference to what they last showed, so the projector moves
+    with the host. **Motion is transform and opacity only** (Web Animations
+    from leaderboard.js; no filters, no animated shadows).
+    - **Up to six entries are blocks** (`BLOCK_MAX`, `.lb-blk`, tuned for
+      four teams): side by side, highest first, the name large and the score
+      much larger (sized from the block by container units and the score's
+      length, `data-len`), a bar in the team's colour on top (`teamColor()`:
+      a colour word in the name, else by position). Nothing scrolls.
+    - **More than six are rows** (`.lb-srow`, 2–4 columns by count), with
+      the same medals and egg, smaller.
+    - **Medals here are real gold / silver / bronze** (the host's score rows
+      keep crimson / violet): a metallic gradient frame, a medal disc with
+      the rank in the corner; 1st is 6% larger with a **crown** above it.
+      No medals while everyone is level.
+    - **The goose egg** (`data-egg`): an entry on 0 **once someone has
+      scored** goes dusty grey, shows a cracked egg instead of 0, and (blocks)
+      a tumbleweed rolls along the bottom every 7.5s. A fresh board at 0 has
+      no eggs. On its first points the egg's halves fly apart and the block
+      pops back (`crack()`).
+    - **A score change**: the number counts to its value over 500ms
+      (`countTo()`), the block pulses once in its colour (`pulse()`), and
+      blocks that change places slide past each other in 400ms (`flip()`).
+    - **A lead change** (`leadChange()`): the old leader's crown lifts off,
+      then the new leader's block rises, the crown drops onto it and a
+      shimmer crosses its gold frame once.
+    - **Reduced motion** (`reduced()`: the OS setting, or the app's Reduce
+      effects read from its localStorage cache, since the projector has no
+      shared.js): every state change still happens; reorders are instant,
+      the rest are fades, and the tumbleweed stops.
+    - Helpers in this section must not reuse the host's names
+      (`makeRow`, `.lb-num` are the score rows').
     - **Full screen** (`body.present`, the app's one big-screen mode; the
       home, head and rows are `.no-present`).
     - **The projector window** (`leaderboard-popout.html`, `body.lb-popout`,

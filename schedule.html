@@ -189,7 +189,8 @@
         renderList(); renderToday(); renderBell();
         setInterval(() => { renderToday(); renderBell(); }, 1000);
       } catch (err) {
-        showError(new Error(`${err.message} — if schedule_overrides is missing, run migration-schedule-overrides.sql in the Supabase SQL editor.`));
+        console.error(err);
+        setStatus(`Couldn't load the schedule overrides. ${dbProblem(err, 'migration-schedule-overrides.sql')}`, 'error');
         renderBell();
       }
     })();

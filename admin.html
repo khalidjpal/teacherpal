@@ -197,7 +197,10 @@
         try {
           paintSignup(await adminSetSignupOpen(want));
         } catch (err) {
-          stateEl.textContent = `Couldn't change it: ${humanErr(err)}. Has migration-self-signup.sql been run?`;
+          // PGRST202 = Supabase answered that admin_set_signup_open() doesn't exist
+          stateEl.textContent = isNetworkError(err) ? `Couldn't change it. ${DB_UNREACHABLE}`
+            : err && err.pgCode === 'PGRST202' ? "Couldn't change it: run migration-self-signup.sql in the Supabase SQL editor."
+              : `Couldn't change it: ${humanErr(err)}`;
         } finally {
           toggle.disabled = false;
         }

@@ -401,6 +401,7 @@
   let sets = [];               // [{ id, name, questions }]: the teacher's question sets
   let fallbackSet = STARTER_SET;   // played while there are no sets (or no table: the old bank, else the starter set)
   let questions = STARTER;     // the playing set's questions
+  let bankMissing = false;     // the sets are off because Supabase said survey_sets is missing (not a network failure)
   let bankReady = false;       // false = survey_sets isn't there (read-only)
   let st = loadGame();
   const undo = [];
@@ -1411,7 +1412,8 @@
     }
     $('sd-gh-cards').replaceChildren(...cards);
     $('sd-gh-note').textContent = bankReady ? (sets.length ? '' : 'You don\'t have any questions of your own yet. Make a set below, or play the starter questions to try the game.')
-      : 'Saving your own questions isn\'t switched on yet (ask whoever set up TeacherPal to run migration-feud-sets.sql). Until then you can play these.';
+      : bankMissing ? 'Saving your own questions isn\'t switched on yet (ask whoever set up TeacherPal to run migration-feud-sets.sql). Until then you can play these.'
+        : 'Your questions couldn\'t be loaded just now. Check your internet connection and reload. Until then you can play these.';
     paintAi();
     paintSummary();
   }
@@ -1600,6 +1602,8 @@
     
   }
   function inProgress() { return st.teams.some((t) => t.score) || st.pot > 0 || st.strikes > 0 || st.revealed.some(Boolean) || st.qIndex > 0; }
+  // Esc on the page = back to the hub (nav.js); ask first while a game is on
+  if (!POPOUT) window.tpLeave = () => (inProgress() ? 'A game is in progress. Go back to the hub? The game is kept: you can resume it when you come back.' : null);
   function progressText() {
     const s = playingSet();
     return `${st.teams[0].name} ${st.teams[0].score} – ${st.teams[1].score} ${st.teams[1].name}, question ${st.qIndex + 1} of ${s.questions.length}${st.pot > 0 ? `, ${st.pot} points in play` : ''}`;
@@ -1624,7 +1628,8 @@
     } catch (err) {
       bankReady = false;
       sets = [];
-      const missing = /survey_sets|does not exist|schema cache|404/i.test(String(err && (err.message || err)));
+      const missing = isMissingTableError(err);
+      bankMissing = missing;
       fallbackSet = STARTER_SET;
       if (missing) {
         // the old one-bank table, if this account has one
@@ -1635,8 +1640,8 @@
       }
       note.textContent = missing
         ? 'Run migration-feud-sets.sql in Supabase to edit your questions and keep several sets. Until then they are read-only.'
-        : `Couldn't load your questions (${err.message || err}).`;
-      setStatus(missing ? 'Family Feud: run migration-feud-sets.sql in Supabase to edit your questions.' : 'Couldn\'t load your questions; playing the starter set.', missing ? 'info' : 'error');
+        : `Couldn't load your questions. ${dbProblem(err)}`;
+      setStatus(missing ? 'Family Feud: run migration-feud-sets.sql in Supabase to edit your questions.' : `Couldn't load your questions; playing the starter set. ${dbProblem(err)}`, missing ? 'info' : 'error');
     }
     listLoaded = true;
     useSet();

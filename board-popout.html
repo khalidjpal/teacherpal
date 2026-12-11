@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BoardPal</title>
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bp-popout no-auth">
+  <!-- Read-only projector view (and, at ?mini=1, the mini window). The main
+       BoardPal tab sends the game over BroadcastChannel('teacherpal-boardgame');
+       this window only draws what it is sent, and never keeps a game of its own. -->
+  <main class="board-page" data-view="play">
+    <section class="bp-stage" id="bp-stage" aria-label="Game board"></section>
+    <p class="bp-waiting" id="bp-waiting" hidden>Open BoardPal in the main tab and start a game</p>
+  </main>
+  <script src="board.js"></script>
+</body>
+</html>

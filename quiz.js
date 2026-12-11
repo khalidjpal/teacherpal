@@ -370,6 +370,7 @@
   const freshGame = () => ({ boardId: null, round: 1, used: {}, results: {}, teams: freshTeams(), open: null });
 
   let boards = [SAMPLE];
+  let bankMissing = false;      // the boards are off because Supabase said the table is missing (not a network failure)
   let bankReady = false;        // false = the table isn't there (sample board, read-only)
   let st = loadGame();
   const undo = [];
@@ -1177,6 +1178,8 @@
     
   }
   function inProgress() { return Object.keys(st.used || {}).length > 0 || Object.keys(st.results || {}).length > 0 || st.teams.some((t) => t.adjust) || st.round === 2; }
+  // Esc on the page = back to the hub (nav.js); an open clue takes Esc itself, and a game in progress asks first
+  if (!POPOUT) window.tpLeave = () => (st.open ? false : inProgress() ? 'A game is in progress. Go back to the hub? The game is kept: you can resume it when you come back.' : null);
   function progressText() {
     const b = currentBoard();
     return `${b ? `"${b.name}", ` : ''}${st.teams.map((t, k) => `${t.name} ${scoreOf(st, k)}`).join(' · ')}`;
@@ -1258,7 +1261,8 @@
     }
     $('qb-gh-cards').replaceChildren(...cards);
     $('qb-gh-note').textContent = bankReady ? (ownBoards().length ? '' : 'You don\'t have a board of your own yet. Make one below, or play the sample board to try the game.')
-      : 'Saving your own boards isn\'t switched on yet (ask whoever set up TeacherPal to run migration-quiz-boards.sql). Until then you can play the sample board.';
+      : bankMissing ? 'Saving your own boards isn\'t switched on yet (ask whoever set up TeacherPal to run migration-quiz-boards.sql). Until then you can play the sample board.'
+        : 'Your boards couldn\'t be loaded just now. Check your internet connection and reload. Until then you can play the sample board.';
     paintAi();
     paintSummary();
   }
@@ -1348,11 +1352,12 @@
     } catch (err) {
       bankReady = false;
       boards = [SAMPLE];
-      const missing = /quiz_boards|does not exist|schema cache|404/i.test(String(err && (err.message || err)));
+      const missing = isMissingTableError(err);
+      bankMissing = missing;
       $('qb-editor-note').textContent = missing
         ? 'Run migration-quiz-boards.sql in Supabase to make and save your own boards. Until then the game plays the sample board.'
-        : `Couldn't load your boards (${err.message || err}). Playing the sample board.`;
-      setStatus(missing ? 'Playing the sample board. Run migration-quiz-boards.sql to make your own.' : 'Couldn\'t load your boards; playing the sample board.', missing ? 'info' : 'error');
+        : `Couldn't load your boards. ${dbProblem(err)} Playing the sample board.`;
+      setStatus(missing ? 'Playing the sample board. Run migration-quiz-boards.sql to make your own.' : `Couldn't load your boards; playing the sample board. ${dbProblem(err)}`, missing ? 'info' : 'error');
     }
     listLoaded = true;
     if (!boards.some((b) => b.id === st.boardId)) { st.boardId = boards[0].id; st.open = null; }

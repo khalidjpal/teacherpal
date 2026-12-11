@@ -793,14 +793,50 @@ async function sb(table, opts = {}) {
         redirectToLogin();
         throw new Error('Your session expired. Please sign in again.');
       }
-      throw new Error(`${opts.method || 'GET'} ${table} failed (${retry.status}): ${retry.raw}`);
+      throw dbError(opts.method || 'GET', table, retry);
     }
     saveSession(null);
     redirectToLogin();
     throw new Error('Your session expired. Please sign in again.');
   }
-  if (!res.ok) throw new Error(`${opts.method || 'GET'} ${table} failed (${res.status}): ${res.raw}`);
+  if (!res.ok) throw dbError(opts.method || 'GET', table, res);
   return res.data;
+}
+
+// ---------------------------------------------------------------------------
+// Telling database failures apart. Three kinds, and pages must not mix them up:
+//   * the request never got an answer (offline, DNS, a paused project):
+//     isNetworkError(err). Never a reason to say "run a migration".
+//   * Supabase answered that the table isn't there (PostgREST PGRST205, or
+//     Postgres 42P01): isMissingTableError(err). The only case that is.
+//   * anything else: the error's own message.
+// dbProblem(err, 'migration-x.sql') turns an error into the sentence to show.
+// ---------------------------------------------------------------------------
+const DB_UNREACHABLE = "Can't reach the database right now. Check your internet connection and try again.";
+function networkError(cause) {
+  const e = new Error(DB_UNREACHABLE);
+  e.network = true; e.cause = cause;
+  return e;
+}
+// an error for a response Supabase did send: keeps the HTTP status and the
+// PostgREST / Postgres error code (err.pgCode) for the checks below
+function dbError(method, table, res) {
+  // a gateway answering for a project that is paused or down: not our request's fault
+  if ([502, 503, 504, 540].includes(res.status) && !(res.data && typeof res.data === 'object' && res.data.code)) {
+    const e = networkError(null); e.status = res.status; return e;
+  }
+  const e = new Error(`${method} ${table} failed (${res.status}): ${res.raw}`);
+  e.status = res.status;
+  e.pgCode = res.data && typeof res.data === 'object' && res.data.code ? String(res.data.code) : null;
+  return e;
+}
+function isNetworkError(err) {
+  return !!err && (err.network === true || err instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network request failed/i.test(String(err.message || err)));
+}
+function dbProblem(err, migration) {
+  if (isNetworkError(err)) return DB_UNREACHABLE;
+  if (migration && isMissingTableError(err)) return `Run ${migration} in the Supabase SQL editor.`;
+  return String((err && err.message) || err);
 }
 
 async function sbFetch(table, { method = 'GET', params, body, prefer } = {}) {
@@ -809,12 +845,17 @@ async function sbFetch(table, { method = 'GET', params, body, prefer } = {}) {
   const headers = { ...authHeaders(), 'Content-Type': 'application/json' };
   const preferValue = prefer || (method === 'GET' ? '' : 'return=representation');
   if (preferValue) headers.Prefer = preferValue;
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const raw = await res.text();
+  let res, raw;
+  try {
+    res = await fetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    raw = await res.text();
+  } catch (err) {
+    throw networkError(err);       // the fetch itself failed: no answer from Supabase
+  }
   const data = raw ? (() => { try { return JSON.parse(raw); } catch { return raw; } })() : null;
   return { ok: res.ok, status: res.status, raw, data };
 }
@@ -974,9 +1015,14 @@ async function getActiveSeating(periodId) {
   return { layout, assignments };
 }
 
-// PostgREST's answer for a table it doesn't know about (404 / PGRST205)
+// Supabase really answered "that table isn't there": PostgREST's PGRST205, or
+// Postgres's 42P01. Nothing else counts (a network failure, a 404 for some
+// other reason, a missing column), so a page only says "run the migration"
+// when that is what's wrong.
 function isMissingTableError(err) {
-  return /\(404\)|PGRST20[0-9]|does not exist/.test(String(err && err.message));
+  if (!err || isNetworkError(err)) return false;
+  if (err.pgCode) return err.pgCode === 'PGRST205' || err.pgCode === '42P01';
+  return /"code"\s*:\s*"(PGRST205|42P01)"/.test(String(err.message || err));
 }
 
 // ---------------------------------------------------------------------------
@@ -1175,6 +1221,126 @@ async function updateQuizBoard(id, fields) {
 }
 async function deleteQuizBoard(id) {
   return sb('quiz_boards', { method: 'DELETE', params: { id: `eq.${id}` } });
+}
+
+// ---------- BoardPal: each teacher's saved game boards (migration-board-game.sql) ----------
+// board_games = { id, name, length: 20|30|40, spaces: [{ t, n? }], teams: [{ name, color }] (2-6),
+//                 question_source: null | { kind: 'sample' } | { kind: 'quiz'|'feud', id }, sort_order }
+function boardGameBody(f) {
+  const body = {};
+  if (f.name != null) body.name = String(f.name).trim().slice(0, 80) || 'Untitled board';
+  if (f.length != null) body.length = f.length;
+  if (f.spaces != null) body.spaces = f.spaces;
+  if (f.teams != null) body.teams = f.teams;
+  if (f.source !== undefined) body.question_source = f.source || null;
+  if (f.sortOrder != null) body.sort_order = f.sortOrder;
+  return body;
+}
+async function getBoardGames() {
+  return sb('board_games', { params: { select: '*', order: 'sort_order.asc,created_at.asc' } });
+}
+async function createBoardGame(fields) {
+  const rows = await sb('board_games', { method: 'POST', body: boardGameBody(fields) });
+  return rows[0];
+}
+async function updateBoardGame(id, fields) {
+  const rows = await sb('board_games', { method: 'PATCH', params: { id: `eq.${id}` }, body: { ...boardGameBody(fields), updated_at: new Date().toISOString() } });
+  return rows[0];
+}
+async function deleteBoardGame(id) {
+  return sb('board_games', { method: 'DELETE', params: { id: `eq.${id}` } });
+}
+
+// ---------- StagePal: class performances of a play (migration-stagepal.sql) ----------
+// productions = { id, name, play_key, period_ids, sort_order }; scenes = { id, production_id, act, scene,
+// location, backdrop, performed: { periodId: iso }, sort_order }; roles = { id, production_id,
+// scene_id, name, cut, sort_order }; castings = { id, production_id, role_id, period_id, student_id | null, name | null }
+// (a roster student, or a typed name for someone who isn't on the roster: exactly one).
+async function getProductions() {
+  return sb('productions', { params: { select: '*', order: 'sort_order.asc,created_at.asc' } });
+}
+// period_ids: the periods a production covers (null = every period taught).
+// Before the column exists (an older run of migration-stagepal.sql) the write
+// is retried without it and productionPeriodsSaved() turns false.
+let productionPeriodsOk = true;
+function productionPeriodsSaved() { return productionPeriodsOk; }
+const cleanPeriodIds = (ids) => (Array.isArray(ids) && ids.length ? [...new Set(ids.map(String))].slice(0, 20) : null);
+async function productionWrite(opts, body) {
+  if (!productionPeriodsOk) delete body.period_ids;
+  try { return (await sb('productions', { ...opts, body }))[0]; }
+  catch (err) {
+    if (!('period_ids' in body) || !(err.pgCode === 'PGRST204' || err.pgCode === '42703')) throw err;
+    productionPeriodsOk = false;
+    delete body.period_ids;
+    return (await sb('productions', { ...opts, body }))[0];
+  }
+}
+async function createProduction({ name, playKey = 'custom', sortOrder = 0, periodIds = null }) {
+  return productionWrite({ method: 'POST' }, { name: String(name).trim().slice(0, 80) || 'Untitled play', play_key: playKey, sort_order: sortOrder, period_ids: cleanPeriodIds(periodIds) });
+}
+async function updateProduction(id, { name, periodIds } = {}) {
+  const body = { updated_at: new Date().toISOString() };
+  if (name !== undefined) body.name = String(name).trim().slice(0, 80) || 'Untitled play';
+  if (periodIds !== undefined) body.period_ids = cleanPeriodIds(periodIds);
+  return productionWrite({ method: 'PATCH', params: { id: `eq.${id}` } }, body);
+}
+async function renameProduction(id, name) { return updateProduction(id, { name }); }
+async function deleteProduction(id) {       // scenes, roles and castings cascade
+  return sb('productions', { method: 'DELETE', params: { id: `eq.${id}` } });
+}
+// Everything a production needs in three parallel reads.
+async function getProductionData(productionId) {
+  const p = { production_id: `eq.${productionId}` };
+  const [scenes, roles, castings] = await Promise.all([
+    sbAll('scenes', { select: '*', ...p, order: 'sort_order.asc' }),
+    sbAll('roles', { select: '*', ...p, order: 'sort_order.asc' }),
+    sbAll('castings', { select: '*', ...p, order: 'created_at.asc' }),
+  ]);
+  return { scenes, roles, castings };
+}
+// rows: [{ act, scene, location, backdrop, sort_order }] → inserted rows, in order
+async function createStageScenes(productionId, rows) {
+  if (!rows.length) return [];
+  return sb('scenes', { method: 'POST', body: rows.map((r) => ({ production_id: productionId, act: r.act, scene: r.scene, location: r.location || '', backdrop: r.backdrop || 'blank', sort_order: r.sort_order || 0 })) });
+}
+async function updateStageScene(id, fields) {
+  const body = {};
+  for (const k of ['act', 'scene', 'location', 'backdrop', 'performed', 'sort_order']) if (fields[k] !== undefined) body[k] = fields[k];
+  const rows = await sb('scenes', { method: 'PATCH', params: { id: `eq.${id}` }, body });
+  return rows[0];
+}
+async function deleteStageScene(id) {
+  return sb('scenes', { method: 'DELETE', params: { id: `eq.${id}` } });
+}
+// rows: [{ scene_id, name, sort_order, cut? }]
+async function createStageRoles(productionId, rows) {
+  if (!rows.length) return [];
+  return sb('roles', { method: 'POST', body: rows.map((r) => ({ production_id: productionId, scene_id: r.scene_id, name: String(r.name).trim().slice(0, 60), cut: !!r.cut, sort_order: r.sort_order || 0 })) });
+}
+async function updateStageRole(id, fields) {
+  const body = {};
+  for (const k of ['name', 'cut', 'sort_order']) if (fields[k] !== undefined) body[k] = fields[k];
+  const rows = await sb('roles', { method: 'PATCH', params: { id: `eq.${id}` }, body });
+  return rows[0];
+}
+async function deleteStageRole(id) {       // its castings cascade
+  return sb('roles', { method: 'DELETE', params: { id: `eq.${id}` } });
+}
+async function addCasting(productionId, roleId, periodId, studentId) {
+  const rows = await sb('castings', {
+    method: 'POST', params: { on_conflict: 'role_id,period_id,student_id' },
+    prefer: 'return=representation,resolution=merge-duplicates',
+    body: { production_id: productionId, role_id: roleId, period_id: periodId, student_id: studentId },
+  });
+  return rows[0];
+}
+// Someone who isn't on the roster, by name (castings.name; student_id stays null).
+async function addCastingName(productionId, roleId, periodId, name) {
+  const rows = await sb('castings', { method: 'POST', body: { production_id: productionId, role_id: roleId, period_id: periodId, name: String(name).trim().replace(/\s+/g, ' ').slice(0, 80) } });
+  return rows[0];
+}
+async function removeCasting(id) {
+  return sb('castings', { method: 'DELETE', params: { id: `eq.${id}` } });
 }
 
 // ---------- the Leaderboard's scoreboards (migration-scoreboards.sql) ----------

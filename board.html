@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BoardPal — TeacherPal</title>
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <script>(function(){try{var t=localStorage.getItem('teacherpal.theme')||'default';t={jarvis:'default',marwa:'pink',earthy:'default'}[t]||t;document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('teacherpal.effects')==='reduced')document.documentElement.setAttribute('data-effects','reduced');}catch(e){document.documentElement.setAttribute('data-theme','default');}})();</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="hub">
+  <div class="app">
+    <header class="topbar"></header>
+
+    <main class="page board-page" data-view="setup">
+      <div id="status" class="status"></div>
+
+      <!-- Setup: where the page opens. Pick or make a board, set the teams,
+           the length and the questions, then Start. -->
+      <section class="bp-setup" id="bp-setup" aria-labelledby="bp-title">
+        <header class="bp-setup-head">
+          <h1 class="bp-title" id="bp-title">BoardPal</h1>
+          <span class="bp-save" id="bp-save" aria-live="polite"></span>
+        </header>
+        <div class="bp-setup-grid">
+          <aside class="bp-list" aria-labelledby="bp-list-h">
+            <h2 class="bp-h" id="bp-list-h">Your boards</h2>
+            <div class="bp-boards" id="bp-boards"></div>
+            <div class="bp-list-actions">
+              <button type="button" class="bp-btn bp-btn-line" id="bp-new">+ New board</button>
+              <button type="button" class="bp-btn bp-btn-line" id="bp-sample">Load sample board</button>
+            </div>
+            <p class="bp-hint" id="bp-list-note"></p>
+          </aside>
+
+          <section class="bp-form" id="bp-form" aria-label="Board settings">
+            <div class="bp-form-cols">
+              <div class="bp-form-col">
+                <label class="bp-field"><span class="bp-h">Name</span>
+                  <input type="text" id="bp-name" maxlength="80" autocomplete="off" placeholder="Macbeth review"></label>
+
+                <div class="bp-field"><span class="bp-h" id="bp-len-l">Board length</span>
+                  <div class="bp-seg" id="bp-len" role="group" aria-labelledby="bp-len-l">
+                    <button type="button" data-len="20" aria-pressed="false"><b>Short</b><small>20 spaces</small></button>
+                    <button type="button" data-len="30" aria-pressed="false"><b>Standard</b><small>30 spaces</small></button>
+                    <button type="button" data-len="40" aria-pressed="false"><b>Long</b><small>40 spaces</small></button>
+                  </div>
+                </div>
+
+                <div class="bp-field"><span class="bp-h">Teams</span>
+                  <ul class="bp-teamrows" id="bp-teamrows"></ul>
+                  <button type="button" class="bp-btn bp-btn-line bp-btn-sm" id="bp-addteam">+ Add team</button>
+                </div>
+
+                <label class="bp-field"><span class="bp-h">Questions</span>
+                  <select id="bp-source" aria-describedby="bp-source-note"></select>
+                  <span class="bp-hint" id="bp-source-note"></span></label>
+              </div>
+
+              <div class="bp-form-col bp-preview-col">
+                <div class="bp-preview-head">
+                  <span class="bp-h">The board</span>
+                  <button type="button" class="bp-btn bp-btn-line bp-btn-sm" id="bp-regen" title="Deal the space types again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>Regenerate</button>
+                </div>
+                <div class="bp-preview bp-table" id="bp-preview" role="img" aria-label="Preview of the board"></div>
+                <ul class="bp-legend" id="bp-legend"></ul>
+              </div>
+            </div>
+
+            <footer class="bp-form-foot">
+              <button type="button" class="bp-btn bp-btn-ghost bp-danger" id="bp-delete">Delete board</button>
+              <span class="bp-grow"></span>
+              <span class="bp-progress" id="bp-progress" role="status"></span>
+              <button type="button" class="bp-btn bp-btn-line" id="bp-startover" hidden>Start over</button>
+              <button type="button" class="bp-btn bp-btn-arcade" id="bp-start">Start game</button>
+            </footer>
+          </section>
+        </div>
+      </section>
+
+      <!-- The game: the board, the turn panel and the card, built by board.js
+           (the same markup as the full screen window, board-popout.html). -->
+      <section class="bp-stage" id="bp-stage" aria-label="Game board"></section>
+
+      <div class="bp-controls" role="toolbar" aria-label="Game controls">
+        <button type="button" class="bp-btn bp-btn-line no-present" id="bp-to-setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Setup</button>
+        <button type="button" class="bp-btn bp-btn-line" id="bp-undo" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+        <button type="button" class="bp-btn bp-btn-line no-present" id="bp-newgame">New game</button>
+        <span class="bp-grow"></span>
+        <span class="bp-proj no-present" id="bp-proj" data-on="0"><span class="bp-proj-dot" aria-hidden="true"></span><span id="bp-proj-text">No projector window</span></span>
+        <button type="button" id="bp-fx" class="bp-btn bp-btn-line no-present" role="switch" aria-checked="false" title="For slower computers: no hopping, tumbling or confetti. Pawns and the dice just change place. Mirrored on the projector window">Reduce effects</button>
+        <button type="button" id="bp-host-btn" class="bp-btn bp-btn-line bp-btn-icon no-present" aria-pressed="false" title="Host view: question answers show on this screen (on by itself while the full screen window is open)" aria-label="Host view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/><path d="M7 8h6M7 11h4"/></svg></button>
+        <button type="button" id="bp-mute" class="bp-btn bp-btn-line bp-btn-icon" role="switch" aria-checked="false" title="Sound on" aria-label="Mute sound"><span class="when-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></span><span class="when-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></span></button>
+        <button type="button" id="bp-popout" class="bp-btn bp-btn-line no-present" title="Opens a window you can make full screen on your projector"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Full screen window</button>
+        <button type="button" id="bp-pip" class="bp-btn bp-btn-line no-present" title="A small window that floats above other apps" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12.5" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"/></svg>Mini window</button>
+        <button type="button" class="bp-btn bp-btn-line bp-btn-icon" data-fullscreen aria-pressed="false" title="Full screen (F)" aria-label="Toggle full screen"><span class="when-off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></span><span class="when-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg></span></button>
+      </div>
+      <p class="bp-sr" id="bp-live" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="schedule.js"></script>
+  <script src="nav.js"></script>
+  <script src="board.js"></script>
+</body>
+</html>

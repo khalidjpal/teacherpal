@@ -665,9 +665,9 @@ function initLessonPanel({ mount = '#lesson', rows: allRows = () => [], onChange
     const t = target();
     const coursePeriods = row.isCourse ? row.periods.map((p) => p.id) : [];
     const [found, atts, dayRows, dayAtts] = await Promise.all([
-      getLessonPlan(t, date).catch((err) => { if (seq === loadSeq) setStatus(`Lesson plans unavailable — run migration-lessons-bathroom.sql in the Supabase SQL editor. (${err.message})`, 'error'); return null; }),
+      getLessonPlan(t, date).catch((err) => { if (seq === loadSeq) setStatus(`Lesson plans unavailable. ${dbProblem(err, 'migration-lessons-bathroom.sql')}`, 'error'); return null; }),
       getLessonAttachments(t, date).then((r) => { attError = ''; return r; }).catch((err) => {
-        attError = /lesson_attachments|relation|schema cache|404/i.test(err.message) ? 'Attachments are off — run migration-lesson-attachments.sql in the Supabase SQL editor.' : err.message;
+        attError = isMissingTableError(err) ? 'Attachments are off — run migration-lesson-attachments.sql in the Supabase SQL editor.' : dbProblem(err);
         return [];
       }),
       coursePeriods.length ? getLessonPlansRange(date, date).catch(() => []) : [],

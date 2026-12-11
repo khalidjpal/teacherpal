@@ -309,7 +309,7 @@
           const r = await getFormulaRules(currentPeriodId, RULE_SCOPE);
           rules = r.rules.filter((x) => ids.has(x.a) && (!ruleIsPair(x.type) || ids.has(x.b)));
           useFormula = r.useFormula;
-        } catch (err) { console.error(err); setStatus('Formula rules could not be loaded — run migration-rule-scopes.sql in the Supabase SQL editor.', 'error'); }
+        } catch (err) { console.error(err); setStatus(`Formula rules could not be loaded. ${dbProblem(err, 'migration-rule-scopes.sql')}`, 'error'); }
       }
       useFormulaBtn.setAttribute('aria-checked', String(useFormula));
       resetResults();
